@@ -1,7 +1,8 @@
 ---
 /**
  * Fila del índice acordeón. <h2> con un <button> (aria-expanded + aria-controls).
- * Sin JS, el panel queda visible. Con JS, arranca abierto solo si `open`.
+ * Sin JS, el panel queda visible. Con JS, arranca cerrado (salvo `open`) y se abre
+ * también cuando un link o la URL apuntan a la fila (por ejemplo #trabajo).
  */
 interface Props {
   id: string;
@@ -168,5 +169,27 @@ const panelId = `${id}-panel`;
     };
     set(button.dataset.initial === 'open');
     button.addEventListener('click', () => set(button.getAttribute('aria-expanded') !== 'true'));
+  });
+
+  /** Abre la fila cuyo id es `hash` (p. ej. "#trabajo"). El navegador hace el desplazamiento. */
+  const openRow = (hash: string) => {
+    const id = decodeURIComponent(hash.slice(1));
+    if (!id) return;
+    const item = document.getElementById(id);
+    if (!item?.matches('[data-accordion]')) return;
+    const button = item.querySelector<HTMLButtonElement>('.acc-button');
+    if (button?.getAttribute('aria-expanded') === 'false') button.click();
+  };
+
+  // Entrada con #trabajo en la URL.
+  if (location.hash) {
+    openRow(location.hash);
+    document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+  }
+  window.addEventListener('hashchange', () => openRow(location.hash));
+  // Links de la misma página (p. ej. "Ver mi trabajo"), aunque el hash ya esté en la URL.
+  document.addEventListener('click', (e) => {
+    const a = (e.target as Element).closest<HTMLAnchorElement>('a[href*="#"]');
+    if (a && a.pathname === location.pathname && a.hash) openRow(a.hash);
   });
 </script>

@@ -27,6 +27,7 @@ notFound:
 home:
   available: "Available · remote or hybrid in Buenos Aires"
   headlineAccentFrom: "evaluations that prove they work."
+  nameLink: "Rocío Roitman, about me"
   cardCtaHover: "See the full case →"
   accordion:
     process:

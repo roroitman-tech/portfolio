@@ -15,7 +15,7 @@ async function audit(page: Page) {
   expect(summary, JSON.stringify(summary, null, 2)).toEqual([]);
 }
 
-/** Abre todo lo que arranca cerrado (paneles del acordeón y menú mobile) para auditarlo también. */
+/** Abre todo lo que arranca cerrado (las 4 filas del acordeón de la home y el menú mobile) para auditarlo también. */
 async function openEverything(page: Page) {
   for (const b of await page.locator('.acc-button').all()) {
     if ((await b.getAttribute('aria-expanded')) === 'false') await b.click();
@@ -28,7 +28,10 @@ for (const path of allPages()) {
   test(`axe ${path}`, async ({ page }) => {
     await page.goto(path);
     await page.waitForLoadState('networkidle');
-    await audit(page);
+    await audit(page); // estado inicial: en la home, las 4 filas del acordeón cerradas
+    if (path === '/' || path === '/en/') {
+      await expect(page.locator('.acc-button[aria-expanded="true"]')).toHaveCount(0);
+    }
     await openEverything(page);
     await audit(page);
   });

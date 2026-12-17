@@ -14,6 +14,7 @@ Sitio estático en Astro, bilingüe (ES en la raíz, EN en `/en/`), publicado en
 - Colores, tipografía y medidas salen de los tokens de `src/styles/tokens.css` (copia de DESIGN.md). No agregar colores sueltos.
 - Inter Tight servida con `@fontsource`, nunca desde servicios externos de fuentes. CSS propio, sin Tailwind ni frameworks de UI.
 - JavaScript mínimo, en `<script>` de Astro y con mejora progresiva: sin JS, todo el contenido es accesible y los paneles se ven abiertos.
+- Acordeón de la home: con JS, las 4 filas empiezan cerradas (también 01 "Trabajo seleccionado"). El botón "Ver mi trabajo", los links a `#trabajo` y entrar con `#trabajo` en la URL abren la fila 01 (`aria-expanded="true"`) y bajan hasta ella.
 
 ## Accesibilidad: WCAG 2.2 AA, obligatorio
 - `<header>`, `<nav>`, `<main>` y `<footer>` en cada página; link "Saltar al contenido" como primer elemento enfocable.

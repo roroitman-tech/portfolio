@@ -58,6 +58,7 @@ const ui = defineCollection({
     home: z.object({
       available: z.string(),
       headlineAccentFrom: z.string(),
+      nameLink: z.string(),
       cardCtaHover: z.string(),
       accordion: z.object({
         process: z.object({ subtitle: z.string(), link: z.string() }),

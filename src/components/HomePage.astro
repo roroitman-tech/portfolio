@@ -50,7 +50,7 @@ const featured = h.accordion.principles.featured.map((n) => home.principles.item
         <span class="dot" aria-hidden="true"></span>
         {h.available}
       </p>
-      <p class="display name">{home.hero.name}</p>
+      <p class="display name"><a href={pagePath('about', lang)} aria-label={h.nameLink}>{home.hero.name}</a></p>
       <p class="role">{home.hero.role}</p>
       <h1 id="hero-title" class="headline">
         {headPlain}{headAccent && <span class="accent">{headAccent}</span>}
@@ -82,7 +82,6 @@ const featured = h.accordion.principles.featured.map((n) => home.principles.item
       number="01"
       title={home.work.heading}
       subtitle={home.work.intro}
-      open
     >
       <ul class="cards" role="list">
         {
@@ -316,6 +315,23 @@ const featured = h.accordion.principles.featured.map((n) => home.principles.item
   @media (max-width: 599.98px) {
     .cards {
       grid-template-columns: 1fr;
+    }
+  }
+
+  /* El nombre lleva a Sobre mí: sin subrayado en reposo; azul en hover y foco. */
+  .name a {
+    display: inline-block;
+    color: inherit;
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+  .name a:hover,
+  .name a:focus-visible {
+    color: var(--accent);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .name a {
+      transition: none;
     }
   }
 </style>

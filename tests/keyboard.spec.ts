@@ -92,12 +92,52 @@ for (const path of allPages()) {
   });
 }
 
+test('acordeón de la home: las 4 filas empiezan cerradas', async ({ page }) => {
+  for (const path of ['/', '/en/']) {
+    await page.goto(path);
+    const buttons = page.locator('.acc-button');
+    await expect(buttons).toHaveCount(4);
+    for (const b of await buttons.all()) {
+      await expect(b).toHaveAttribute('aria-expanded', 'false');
+      await expect(page.locator(`#${await b.getAttribute('aria-controls')}`)).toBeHidden();
+    }
+  }
+});
+
+test('"Ver mi trabajo" abre la fila 01 y baja hasta ella (con Enter)', async ({ page }) => {
+  for (const path of ['/', '/en/']) {
+    await page.goto(path);
+    const row = page.locator('#trabajo .acc-button');
+    await page.locator('.hero a[href="#trabajo"]').focus();
+    await page.keyboard.press('Enter');
+    await expect(row).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('#trabajo-panel')).toBeVisible();
+    await expect(page.locator('#trabajo')).toBeInViewport();
+    expect(page.url()).toContain('#trabajo');
+    // Con el hash ya en la URL, volver a activarlo también la abre.
+    await row.click();
+    await expect(row).toHaveAttribute('aria-expanded', 'false');
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.locator('.hero a[href="#trabajo"]').click();
+    await expect(row).toHaveAttribute('aria-expanded', 'true');
+  }
+});
+
+test('entrar con #trabajo en la URL abre la fila 01', async ({ page }) => {
+  for (const path of ['/#trabajo', '/en/#trabajo']) {
+    await page.goto(path);
+    await expect(page.locator('#trabajo .acc-button')).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('#trabajo-panel')).toBeVisible();
+    await expect(page.locator('#trabajo')).toBeInViewport();
+    await expect(page.locator('#como-trabajo .acc-button')).toHaveAttribute('aria-expanded', 'false');
+  }
+});
+
 test('acordeón de la home: Enter y Espacio abren y cierran', async ({ page }) => {
   for (const path of ['/', '/en/']) {
     await page.goto(path);
     const b = page.locator('.acc-button').nth(1);
     await expect(b).toHaveAttribute('aria-expanded', 'false');
-    await expect(page.locator('.acc-button').first()).toHaveAttribute('aria-expanded', 'true');
     await b.focus();
     await page.keyboard.press('Enter');
     await expect(b).toHaveAttribute('aria-expanded', 'true');

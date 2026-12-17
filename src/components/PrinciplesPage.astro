@@ -32,7 +32,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
       <ol class="grid" role="list">
         {
           pr.items.map((p, i) => (
-            <li>
+            <li class={i === pr.items.length - 1 ? 'closing' : undefined}>
               <span class="num" aria-hidden="true">{pad(i + 1)}</span>
               <h2>{p.title}</h2>
               <p set:html={inline(p.text, ui)} />
@@ -98,6 +98,35 @@ const pad = (n: number) => String(n).padStart(2, '0');
     color: var(--muted-on-dark);
   }
 
+  /* El último principio cierra la lista: ancho completo, banda azul, sin comillas. */
+  .grid li.closing {
+    grid-column: 1 / -1;
+    margin-top: 16px;
+    border-top: 0;
+    background: var(--accent);
+    color: var(--surface);
+    padding: 40px 56px 48px;
+    gap: 16px;
+  }
+
+  .closing .num {
+    color: var(--surface);
+  }
+
+  .closing h2 {
+    font-weight: 800;
+    font-size: clamp(1.75rem, 1.2rem + 1.6vw, 2.5rem); /* 40px en desktop */
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    max-width: 22ch;
+  }
+
+  .closing p {
+    max-width: 60ch;
+    font-size: var(--fs-body);
+    color: var(--surface);
+  }
+
   .note {
     margin-top: 48px;
     font-size: var(--fs-small);
@@ -113,6 +142,10 @@ const pad = (n: number) => String(n).padStart(2, '0');
   @media (max-width: 599.98px) {
     .grid {
       grid-template-columns: 1fr;
+    }
+
+    .grid li.closing {
+      padding: 28px 20px 32px;
     }
   }
 </style>

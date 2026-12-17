@@ -33,6 +33,7 @@ notFound:
 home:
   available: "Disponible · remoto o híbrido en Buenos Aires"
   headlineAccentFrom: "evaluaciones que demuestran que funcionan."
+  nameLink: "Rocío Roitman, sobre mí"
   cardCtaHover: "Ver caso completo →"
   accordion:
     process:
