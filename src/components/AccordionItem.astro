@@ -1,0 +1,172 @@
+---
+/**
+ * Fila del índice acordeón. <h2> con un <button> (aria-expanded + aria-controls).
+ * Sin JS, el panel queda visible. Con JS, arranca abierto solo si `open`.
+ */
+interface Props {
+  id: string;
+  number: string;
+  title: string;
+  subtitle: string;
+  open?: boolean;
+}
+const { id, number, title, subtitle, open = false } = Astro.props;
+const panelId = `${id}-panel`;
+---
+
+<div class="acc-item" id={id} data-accordion>
+  <h2 class="acc-heading">
+    <button
+      type="button"
+      class="acc-button"
+      aria-expanded="true"
+      aria-controls={panelId}
+      data-initial={open ? 'open' : 'closed'}
+    >
+      <span class="acc-num" aria-hidden="true">{number}</span>
+      <span class="acc-title">{title}</span>
+      <span class="acc-sub">{subtitle}</span>
+      <span class="acc-icon" aria-hidden="true"></span>
+    </button>
+  </h2>
+  <div class="acc-panel" id={panelId} data-initial={open ? 'open' : 'closed'}>
+    <slot />
+  </div>
+</div>
+
+<style>
+  .acc-item {
+    border-top: var(--line);
+  }
+
+  .acc-item:last-of-type {
+    border-bottom: var(--line);
+  }
+
+  .acc-heading {
+    font-size: inherit;
+    font-weight: inherit;
+  }
+
+  .acc-button {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 80px minmax(0, 1fr) minmax(0, 1fr) 48px;
+    gap: 24px;
+    align-items: center;
+    padding: 28px 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .acc-button:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .acc-num {
+    font-weight: 800;
+    font-size: 1.25rem;
+    color: var(--accent);
+  }
+
+  .acc-title {
+    font-weight: 800;
+    font-size: var(--fs-accordion);
+    letter-spacing: -0.035em;
+    line-height: 1;
+  }
+
+  .acc-button:hover .acc-title,
+  .acc-button:focus-visible .acc-title {
+    color: var(--accent);
+  }
+
+  .acc-sub {
+    font-size: var(--fs-body);
+    font-weight: 400;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+
+  /* Ícono +/− dibujado con CSS (decorativo). */
+  .acc-icon {
+    justify-self: end;
+    position: relative;
+    width: 18px;
+    height: 18px;
+  }
+
+  .acc-icon::before,
+  .acc-icon::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 8px;
+    width: 18px;
+    height: 2px;
+    background: currentColor;
+  }
+
+  .acc-icon::after {
+    transform: rotate(90deg);
+    transition: transform 0.2s ease;
+  }
+
+  .acc-button[aria-expanded='true'] .acc-icon::after {
+    transform: rotate(0deg);
+  }
+
+  .acc-panel {
+    padding: 8px 0 32px 104px;
+  }
+
+  /* Con JS, los paneles que arrancan cerrados no se ven desde el primer pintado (sin saltos). */
+  :global(.js) .acc-panel[data-initial='closed'],
+  .acc-panel[hidden] {
+    display: none;
+  }
+
+  @media (max-width: 899.98px) {
+    .acc-button {
+      grid-template-columns: 36px minmax(0, 1fr) 24px;
+      gap: 6px 12px;
+      padding: 22px 0;
+    }
+
+    .acc-num {
+      font-size: 1rem;
+    }
+
+    .acc-sub {
+      grid-column: 2 / 3;
+      grid-row: 2;
+      font-size: var(--fs-small);
+    }
+
+    .acc-icon {
+      grid-column: 3;
+      grid-row: 1;
+    }
+
+    .acc-panel {
+      padding: 0 0 28px 0;
+    }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-accordion] .acc-button').forEach((button) => {
+    const panel = document.getElementById(button.getAttribute('aria-controls')!);
+    if (!panel) return;
+    const set = (open: boolean) => {
+      button.setAttribute('aria-expanded', String(open));
+      panel.hidden = !open;
+      panel.removeAttribute('data-initial');
+    };
+    set(button.dataset.initial === 'open');
+    button.addEventListener('click', () => set(button.getAttribute('aria-expanded') !== 'true'));
+  });
+</script>

@@ -1,0 +1,129 @@
+---
+import '@fontsource/inter-tight/400.css';
+import '@fontsource/inter-tight/500.css';
+import '@fontsource/inter-tight/600.css';
+import '@fontsource/inter-tight/700.css';
+import '@fontsource/inter-tight/800.css';
+import '../styles/global.css';
+// Precarga de los pesos que se ven en el primer pantallazo (evita saltos al cargar la fuente).
+import font400 from '@fontsource/inter-tight/files/inter-tight-latin-400-normal.woff2?url';
+import font500 from '@fontsource/inter-tight/files/inter-tight-latin-500-normal.woff2?url';
+import font600 from '@fontsource/inter-tight/files/inter-tight-latin-600-normal.woff2?url';
+import font800 from '@fontsource/inter-tight/files/inter-tight-latin-800-normal.woff2?url';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import { getHome, getUi } from '../lib/content';
+import { ogLocale, otherLang, type Lang } from '../lib/i18n';
+
+export type NavKey = 'work' | 'process' | 'principles' | 'about' | null;
+
+interface Props {
+  lang: Lang;
+  title: string;
+  description: string;
+  /** Ruta de esta página en cada idioma (para hreflang y el selector ES/EN). */
+  alternates: Record<Lang, string>;
+  current?: NavKey;
+  /** `aria-current="page"` si la página es la del ítem; `true` si es una subpágina (un caso). */
+  currentIsPage?: boolean;
+  theme?: 'light' | 'dark';
+  noindex?: boolean;
+  ogType?: 'website' | 'article';
+}
+
+const {
+  lang,
+  title,
+  description,
+  alternates,
+  current = null,
+  currentIsPage = true,
+  theme = 'light',
+  noindex = false,
+  ogType = 'website',
+} = Astro.props;
+
+const ui = await getUi(lang);
+const home = await getHome(lang);
+const site = Astro.site!;
+const abs = (path: string) => new URL(path, site).href;
+const canonical = abs(alternates[lang]);
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="es" href={abs(alternates.es)} />
+    <link rel="alternate" hreflang="en" href={abs(alternates.en)} />
+    <link rel="alternate" hreflang="x-default" href={abs(alternates.es)} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta name="theme-color" content={theme === 'dark' ? '#111111' : '#F3F2EE'} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {[font400, font500, font600, font800].map((f) => <link rel="preload" href={f} as="font" type="font/woff2" crossorigin />)}
+    <link rel="sitemap" href="/sitemap.xml" />
+
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={home.hero.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={ogLocale(lang)} />
+    <meta property="og:locale:alternate" content={ogLocale(otherLang(lang))} />
+    <meta name="twitter:card" content="summary" />
+
+    <!-- Mejora progresiva: sin esta clase (sin JS), el menú y los paneles se ven abiertos. -->
+    <script is:inline>document.documentElement.classList.add('js');</script>
+  </head>
+  <body class={theme === 'dark' ? 'theme-dark' : undefined}>
+    <a class="skip-link" href="#contenido">{ui.skipLink}</a>
+    <SiteHeader
+      lang={lang}
+      ui={ui}
+      nav={home.nav}
+      name={home.hero.name}
+      alternates={alternates}
+      current={current}
+      currentIsPage={currentIsPage}
+    />
+    <main id="contenido" tabindex="-1">
+      <slot />
+    </main>
+    <SiteFooter lang={lang} ui={ui} home={home} />
+  </body>
+</html>
+
+<style>
+  .skip-link {
+    position: absolute;
+    left: 16px;
+    top: 12px;
+    z-index: 100;
+    padding: 12px 18px;
+    background: var(--ink);
+    color: var(--bg);
+    font-weight: 700;
+    font-size: var(--fs-small);
+    text-decoration: none;
+    transform: translateY(-200%);
+  }
+
+  .skip-link:focus,
+  .skip-link:focus-visible {
+    transform: none;
+    color: var(--bg);
+  }
+
+  .theme-dark .skip-link {
+    background: var(--bg);
+    color: var(--ink);
+  }
+
+  main:focus {
+    outline: none;
+  }
+</style>

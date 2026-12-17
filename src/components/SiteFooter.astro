@@ -1,0 +1,135 @@
+---
+import type { Home, Ui } from '../lib/content';
+import { inline } from '../lib/content';
+import { cvUrl } from '../lib/assets';
+import type { Lang } from '../lib/i18n';
+import ExternalLink from './ExternalLink.astro';
+
+interface Props {
+  lang: Lang;
+  ui: Ui;
+  home: Home;
+}
+
+const { ui, home } = Astro.props;
+const c = home.contact;
+const linkedinHref = `https://www.${c.linkedin.replace(/^(https?:\/\/)?(www\.)?/, '')}`;
+---
+
+<footer class="site-footer">
+  <section class="wrap contact" id="contacto" aria-labelledby="contacto-title">
+    <h2 id="contacto-title" class="display talk">{c.title}</h2>
+    <div class="details">
+      <p class="pitch">{c.text}</p>
+      <dl>
+        <div>
+          <dt>{c.mailLabel}</dt>
+          <dd><a href={`mailto:${c.mail}`}>{c.mail}</a></dd>
+        </div>
+        <div>
+          <dt>{c.linkedinLabel}</dt>
+          <dd><ExternalLink href={linkedinHref} newTabText={ui.newTab}>{c.linkedin}</ExternalLink></dd>
+        </div>
+        <div>
+          <dt>{c.cvLabel}</dt>
+          <dd class="cvs">
+            <a href={cvUrl.es} download="Rocio-Roitman-CV-es.pdf" hreflang="es">
+              {c.cvEs} <span class="muted-inline">{ui.download}</span>
+            </a>
+            <a href={cvUrl.en} download="Rocio-Roitman-CV-en.pdf" hreflang="en">
+              {c.cvEn} <span class="muted-inline">{ui.download}</span>
+            </a>
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+  <div class="wrap">
+    <p class="legal" set:html={inline(home.footer, ui)} />
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    padding-top: 56px;
+  }
+
+  .contact {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px 40px;
+    align-items: end;
+    padding-bottom: 56px;
+  }
+
+  .talk {
+    font-size: var(--fs-display);
+    line-height: 0.85;
+  }
+
+  .details {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    font-size: 1rem;
+  }
+
+  .pitch {
+    font-size: var(--fs-body);
+    line-height: 1.5;
+    max-width: 560px;
+  }
+
+  dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 28px;
+  }
+
+  dt {
+    font-size: var(--fs-meta);
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  :global(.theme-dark) dt {
+    color: var(--muted-on-dark);
+  }
+
+  dd {
+    font-weight: 500;
+  }
+
+  dd a {
+    display: inline-block;
+    padding-block: 2px;
+  }
+
+  .cvs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+  }
+
+  .muted-inline {
+    font-weight: 400;
+  }
+
+  .legal {
+    border-top: var(--line);
+    padding-block: 20px 28px;
+    font-size: var(--fs-meta);
+    color: var(--muted);
+  }
+
+  :global(.theme-dark) .legal {
+    color: var(--muted-on-dark);
+    border-top-color: color-mix(in srgb, var(--bg) 22%, var(--ink));
+  }
+
+  @media (max-width: 899.98px) {
+    .contact {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

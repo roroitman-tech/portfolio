@@ -1,0 +1,84 @@
+---
+/** Selector ES/EN: links a la página equivalente. Activo: relleno + peso 800 + aria-current. */
+import type { Ui } from '../lib/content';
+import type { Lang } from '../lib/i18n';
+
+interface Props {
+  lang: Lang;
+  ui: Ui;
+  alternates: Record<Lang, string>;
+  class?: string;
+}
+const { lang, ui, alternates, class: className } = Astro.props;
+const langs: Lang[] = ['es', 'en'];
+---
+
+<nav class:list={['lang-switch', className]} aria-label={ui.langSwitchLabel}>
+  <ul role="list">
+    {
+      langs.map((l) => (
+        <li>
+          <a href={alternates[l]} lang={l} hreflang={l} aria-current={l === lang ? 'true' : undefined}>
+            <span>{l.toUpperCase()}</span>
+            <span class="sr-only">{ui.langNames[l]}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>
+
+<style>
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    border: 1.5px solid currentColor;
+    border-radius: 999px;
+    overflow: hidden;
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+
+  a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    min-height: 32px;
+    padding: 6px 12px;
+    text-decoration: none;
+    border-radius: 999px;
+  }
+
+  a[aria-current] {
+    background: var(--ink);
+    color: var(--bg);
+    font-weight: 800;
+  }
+
+  :global(.theme-dark) a[aria-current] {
+    background: var(--bg);
+    color: var(--ink);
+  }
+
+  a:focus-visible {
+    outline-offset: -4px;
+  }
+
+  a[aria-current]:focus-visible {
+    outline-color: var(--bg);
+  }
+
+  :global(.theme-dark) a[aria-current]:focus-visible {
+    outline-color: var(--accent);
+  }
+
+  @media (max-width: 359.98px) {
+    a {
+      min-width: 34px;
+      padding: 6px 8px;
+    }
+  }
+</style>

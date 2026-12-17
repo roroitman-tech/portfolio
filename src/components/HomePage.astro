@@ -1,0 +1,321 @@
+---
+import Base from '../layouts/Base.astro';
+import AnnotatedConversation from './AnnotatedConversation.astro';
+import AccordionItem from './AccordionItem.astro';
+import CaseCard from './CaseCard.astro';
+import { getCases, getHome, getUi, inline } from '../lib/content';
+import { inlineMarks, decorate, type Row } from '../lib/conversation';
+import { cvUrl } from '../lib/assets';
+import { casePath, pagePath, type Lang } from '../lib/i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+
+const ui = await getUi(lang);
+const home = await getHome(lang);
+const cases = await getCases(lang);
+const h = ui.home;
+
+if (home.work.cards.length !== cases.length) {
+  throw new Error(`home.${lang}.md tiene ${home.work.cards.length} tarjetas y hay ${cases.length} casos`);
+}
+
+// Titular: la segunda mitad va en azul (desde `headlineAccentFrom` de ui.*.md).
+const headline = home.hero.headline;
+const splitAt = headline.indexOf(h.headlineAccentFrom);
+if (splitAt < 0) throw new Error(`headlineAccentFrom no aparece en el titular de home.${lang}.md`);
+const headPlain = headline.slice(0, splitAt);
+const headAccent = headline.slice(splitAt);
+
+const rows: Row[] = h.transcript.turns.map((t) =>
+  'note' in t
+    ? { type: 'note', html: decorate(inlineMarks(t.note)) }
+    : { type: 'turn', speaker: t.speaker, html: inlineMarks(t.text) },
+);
+
+const featured = h.accordion.principles.featured.map((n) => home.principles.items[n - 1]).filter(Boolean);
+---
+
+<Base
+  lang={lang}
+  title={`${home.hero.name} · ${home.hero.role}`}
+  description={home.hero.headline}
+  alternates={{ es: pagePath('home', 'es'), en: pagePath('home', 'en') }}
+>
+  <section class="wrap hero grid-12" aria-labelledby="hero-title">
+    <div class="hero-main">
+      <p class="available">
+        <span class="dot" aria-hidden="true"></span>
+        {h.available}
+      </p>
+      <p class="display name">{home.hero.name}</p>
+      <p class="role">{home.hero.role}</p>
+      <h1 id="hero-title" class="headline">
+        {headPlain}{headAccent && <span class="accent">{headAccent}</span>}
+      </h1>
+      <p class="hero-sub">{home.hero.sub}</p>
+      <div class="actions">
+        <a class="btn btn--primary" href="#trabajo">{home.hero.primary}</a>
+        <a
+          class="btn btn--secondary"
+          href={cvUrl[lang]}
+          download={`Rocio-Roitman-CV-${lang}.pdf`}
+        >
+          {home.hero.secondary} <span class="pdf">{ui.download}</span>
+        </a>
+      </div>
+    </div>
+    <AnnotatedConversation
+      class="hero-convo"
+      rows={rows}
+      header={h.transcript.header}
+      pills={h.transcript.pills}
+      caption={h.transcript.caption}
+    />
+  </section>
+
+  <div class="wrap index">
+    <AccordionItem
+      id="trabajo"
+      number="01"
+      title={home.work.heading}
+      subtitle={home.work.intro}
+      open
+    >
+      <ul class="cards" role="list">
+        {
+          home.work.cards.map((card, i) => (
+            <li>
+              <CaseCard
+                href={casePath(lang, cases[i].data.slug)}
+                meta={card.meta}
+                title={card.title}
+                line={card.line}
+                tags={card.tags}
+                cta={home.work.cta}
+                ctaHover={h.cardCtaHover}
+              />
+            </li>
+          ))
+        }
+      </ul>
+    </AccordionItem>
+
+    <AccordionItem
+      id="como-trabajo"
+      number="02"
+      title={home.process.heading}
+      subtitle={h.accordion.process.subtitle}
+    >
+      <div class="panel-row">
+        <p class="panel-text">{home.process.intro}</p>
+        <ol class="step-pills" role="list">
+          {
+            home.process.steps.map((s, i) => (
+              <li class="pill">
+                <span class="accent" aria-hidden="true">
+                  {String(i + 1).padStart(2, '0')}
+                </span>{' '}
+                {s.title}
+              </li>
+            ))
+          }
+        </ol>
+        <a class="circle-link" href={pagePath('process', lang)}>{h.accordion.process.link}</a>
+      </div>
+    </AccordionItem>
+
+    <AccordionItem
+      id="principios"
+      number="03"
+      title={home.principles.heading}
+      subtitle={h.accordion.principles.subtitle}
+    >
+      <div class="principles-row">
+        <ul role="list">
+          {featured.map((p) => <li><strong>{p.title}</strong></li>)}
+        </ul>
+        <a class="circle-link" href={pagePath('principles', lang)}>{h.accordion.principles.link}</a>
+      </div>
+    </AccordionItem>
+
+    <AccordionItem
+      id="sobre-mi"
+      number="04"
+      title={home.about.heading}
+      subtitle={h.accordion.about.subtitle}
+    >
+      <div class="about-row">
+        <p set:html={inline(home.about.paragraphs[0], ui)} />
+        <p>{h.accordion.about.summary}</p>
+        <a class="circle-link" href={pagePath('about', lang)}>{h.accordion.about.link}</a>
+      </div>
+    </AccordionItem>
+  </div>
+</Base>
+
+<style>
+  .hero {
+    padding-block: 56px 72px;
+    align-items: end;
+  }
+
+  .hero-main {
+    grid-column: span 7;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .available {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--ok);
+    flex: none;
+  }
+
+  .name {
+    font-size: var(--fs-hero);
+    line-height: 0.86;
+    margin-top: 4px;
+  }
+
+  .role {
+    font-size: 1.125rem;
+    font-weight: 600;
+    margin-top: -6px;
+  }
+
+  .headline {
+    font-weight: 600;
+    font-size: var(--fs-lead);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    max-width: 680px;
+  }
+
+  .hero-sub {
+    font-size: var(--fs-body);
+    line-height: 1.5;
+    max-width: 560px;
+    color: var(--muted);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .pdf {
+    font-weight: 400;
+  }
+
+  .hero :global(.hero-convo) {
+    grid-column: 8 / span 5;
+  }
+
+  .index {
+    padding-bottom: 32px;
+  }
+
+  .cards {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .panel-row {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+  }
+
+  .panel-text {
+    font-size: var(--fs-body);
+    max-width: 760px;
+  }
+
+  .step-pills {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .step-pills .pill {
+    font-size: var(--fs-small);
+    padding: 8px 14px;
+  }
+
+  .principles-row {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) auto;
+    gap: 16px 32px;
+    align-items: center;
+  }
+
+  .principles-row ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px 32px;
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+
+  .about-row {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    font-size: var(--fs-body);
+    line-height: 1.5;
+    max-width: 820px;
+  }
+
+  @media (max-width: 899.98px) {
+    .cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .hero {
+      padding-block: 32px 48px;
+    }
+
+    .hero-main,
+    .hero :global(.hero-convo) {
+      grid-column: 1 / -1;
+    }
+
+    .principles-row,
+    .principles-row ul {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 599.98px) {
+    .cards {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

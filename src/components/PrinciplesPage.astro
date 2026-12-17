@@ -1,0 +1,118 @@
+---
+import SimplePage from './SimplePage.astro';
+import { getHome, getUi, inline } from '../lib/content';
+import { pagePath, type Lang } from '../lib/i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const ui = await getUi(lang);
+const home = await getHome(lang);
+const pr = home.principles;
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+
+<SimplePage
+  lang={lang}
+  title={`${pr.heading} · ${home.hero.name}`}
+  heading={pr.heading}
+  description={pr.intro}
+  alternates={{ es: pagePath('principles', 'es'), en: pagePath('principles', 'en') }}
+  current="principles"
+  pager={[
+    { href: pagePath('home', lang), text: ui.principles.backHome },
+    { href: pagePath('about', lang), text: ui.principles.next },
+  ]}
+>
+  <p slot="intro" class="intro" set:html={inline(pr.intro, ui)} />
+
+  <div class="principles on-dark">
+    <div class="wrap">
+      <ol class="grid" role="list">
+        {
+          pr.items.map((p, i) => (
+            <li>
+              <span class="num" aria-hidden="true">{pad(i + 1)}</span>
+              <h2>{p.title}</h2>
+              <p set:html={inline(p.text, ui)} />
+            </li>
+          ))
+        }
+      </ol>
+      <p class="note" set:html={inline(pr.note, ui)} />
+    </div>
+  </div>
+</SimplePage>
+
+<style>
+  .intro {
+    font-size: var(--fs-tldr);
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    font-weight: 500;
+    max-width: 980px;
+  }
+
+  .principles {
+    background: var(--ink);
+    color: var(--bg);
+    padding-block: 64px 72px;
+    margin-bottom: 64px;
+  }
+
+  .grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 40px 32px;
+  }
+
+  .grid li {
+    border-top: 1.5px solid var(--bg);
+    padding-top: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .num {
+    font-weight: 800;
+    font-size: 3rem;
+    line-height: 0.9;
+    letter-spacing: -0.045em;
+    color: var(--accent-on-dark);
+  }
+
+  h2 {
+    font-weight: 700;
+    font-size: 1.375rem;
+    line-height: 1.2;
+  }
+
+  .grid p {
+    font-size: 1rem;
+    line-height: 1.5;
+    color: var(--muted-on-dark);
+  }
+
+  .note {
+    margin-top: 48px;
+    font-size: var(--fs-small);
+    color: var(--muted-on-dark);
+  }
+
+  @media (max-width: 899.98px) {
+    .grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 599.98px) {
+    .grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

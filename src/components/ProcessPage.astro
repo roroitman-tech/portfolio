@@ -1,0 +1,227 @@
+---
+import Base from '../layouts/Base.astro';
+import { getHome, getUi, inline } from '../lib/content';
+import { decorate } from '../lib/conversation';
+import { pagePath, type Lang } from '../lib/i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const ui = await getUi(lang);
+const home = await getHome(lang);
+const p = ui.process;
+const pad = (n: number) => String(n).padStart(2, '0');
+const arrows = (s: string) => decorate(s.replace(/&/g, '&amp;').replace(/</g, '&lt;'));
+---
+
+<Base
+  lang={lang}
+  title={`${home.process.heading} · ${home.hero.name}`}
+  description={home.process.intro}
+  alternates={{ es: pagePath('process', 'es'), en: pagePath('process', 'en') }}
+  current="process"
+  theme="dark"
+>
+  <div class="on-dark">
+    <section class="wrap intro grid-12" aria-labelledby="process-title">
+      <div class="intro-main">
+        <a class="back" href={pagePath('home', lang)} set:html={arrows(p.back)} />
+        <h1 id="process-title" class="display">{p.title}</h1>
+      </div>
+      <p class="lede">{home.process.intro}</p>
+    </section>
+
+    <ol class="wrap steps" role="list">
+      {
+        home.process.steps.map((s, i) => (
+          <li>
+            <span class="num" aria-hidden="true">{pad(i + 1)}</span>
+            <h2>{s.title}</h2>
+            <p set:html={inline(s.text, ui)} />
+          </li>
+        ))
+      }
+    </ol>
+
+    <div class="wrap">
+      <p class="outro">{home.process.outro}</p>
+    </div>
+
+    <div class="wrap">
+      <section class="system on-light grid-12" aria-labelledby="system-title">
+        <div class="system-text">
+          <h2 id="system-title" class="system-label">{p.systemLabel}</h2>
+          <p class="system-title">{p.systemTitle}</p>
+        </div>
+        <ul class="chips" role="list">
+          {p.chips.map((c) => <li class="pill">{c}</li>)}
+        </ul>
+      </section>
+    </div>
+
+    <div class="wrap pager">
+      <a href={pagePath('home', lang)} set:html={arrows(p.backHome)} />
+      <a href={pagePath('principles', lang)} set:html={arrows(p.next)} />
+    </div>
+  </div>
+</Base>
+
+<style>
+  .intro {
+    padding-block: 48px 64px;
+    align-items: end;
+  }
+
+  .intro-main {
+    grid-column: span 8;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .back {
+    align-self: flex-start;
+    color: var(--muted-on-dark);
+    text-decoration: none;
+    font-size: var(--fs-small);
+    font-weight: 500;
+    padding-block: 4px;
+  }
+
+  h1 {
+    font-size: var(--fs-display);
+    line-height: 0.9;
+  }
+
+  .lede {
+    grid-column: 9 / span 4;
+    font-size: 1.125rem;
+    line-height: 1.5;
+    color: var(--muted-on-dark);
+  }
+
+  .steps {
+    list-style: none;
+    margin: 0 auto;
+    padding-bottom: 48px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 48px 24px;
+  }
+
+  .steps li {
+    border-top: 1.5px solid var(--bg);
+    padding-top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .num {
+    font-weight: 800;
+    font-size: clamp(3rem, 2rem + 2.6vw, 4.5rem);
+    line-height: 0.9;
+    letter-spacing: -0.05em;
+    color: var(--accent-on-dark);
+  }
+
+  .steps h2 {
+    font-weight: 700;
+    font-size: 1.5rem;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+
+  .steps p {
+    font-size: 1rem;
+    line-height: 1.5;
+    color: var(--muted-on-dark);
+  }
+
+  .outro {
+    font-size: var(--fs-body);
+    color: var(--muted-on-dark);
+    padding-bottom: 48px;
+  }
+
+  .system {
+    background: var(--bg);
+    color: var(--ink);
+    padding: 40px;
+    align-items: center;
+    margin-bottom: 72px;
+  }
+
+  .system-text {
+    grid-column: span 5;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .system-label {
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .system-title {
+    font-weight: 700;
+    font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  .chips {
+    grid-column: 7 / span 6;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .chips .pill {
+    font-size: var(--fs-small);
+    padding: 8px 14px;
+  }
+
+  .pager {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .pager a {
+    padding-block: 4px;
+  }
+
+  @media (max-width: 899.98px) {
+    .intro-main,
+    .lede,
+    .system-text,
+    .chips {
+      grid-column: 1 / -1;
+    }
+
+    .steps {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .system {
+      padding: 24px;
+    }
+  }
+
+  @media (max-width: 599.98px) {
+    .steps {
+      grid-template-columns: 1fr;
+      gap: 32px;
+    }
+  }
+</style>

@@ -1,0 +1,740 @@
+---
+import Base from '../layouts/Base.astro';
+import Blocks from './Blocks.astro';
+import AnnotatedConversation from './AnnotatedConversation.astro';
+import { getCases, getUi, blocks as renderBlocks, inline, type Case } from '../lib/content';
+import { toBlocks } from '../lib/blocks';
+import { applyMarks, decorate, parseDialog } from '../lib/conversation';
+import { casePath, otherLang, workAnchor, type Lang } from '../lib/i18n';
+import type { Tokens } from 'marked';
+
+interface Props {
+  lang: Lang;
+  slug: string;
+}
+const { lang, slug } = Astro.props;
+
+const ui = await getUi(lang);
+const cases = await getCases(lang);
+const i = cases.findIndex((c) => c.data.slug === slug);
+const c = cases[i] as Case;
+const prev = cases[i - 1];
+const next = cases[i + 1];
+const cfg = ui.cases[c.data.slug];
+const where = `content/cases/${c.key}.${lang}.md`;
+
+const otherSlug = (await getCases(otherLang(lang))).find((x) => x.key === c.key)!.data.slug;
+const alternates = {
+  [lang]: casePath(lang, c.data.slug),
+  [otherLang(lang)]: casePath(otherLang(lang), otherSlug),
+} as Record<Lang, string>;
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const arrows = (s: string) => decorate(esc(s));
+
+// "La confirmación" (momento clave): toma la conversación de su bloque de código y el texto de una decisión.
+const conversations = cfg.conversations ?? [];
+const km = cfg.keyMoment;
+let keyMoment:
+  | { heading: string; statement: string; convo: { rows: ReturnType<typeof applyMarks>; header?: string; mono: boolean; buttons?: string[]; buttonsNote?: string } }
+  | undefined;
+const skip: number[] = [];
+if (km) {
+  const convCfg = conversations[0];
+  const decision = c.decisions[km.decision - 1];
+  if (!convCfg || !decision) throw new Error(`${where}: keyMoment necesita una conversación y la decisión ${km.decision}`);
+  // Buscar el bloque de código y su pie en todas las secciones.
+  const all = c.sections.flatMap((s) => toBlocks(s.tokens, ui));
+  const code = all.find((b) => b.kind === 'code' && b.index === convCfg.block);
+  if (!code || code.kind !== 'code') throw new Error(`${where}: no existe el bloque de código ${convCfg.block}`);
+  const parsed = parseDialog(code.code);
+  keyMoment = {
+    heading: km.heading,
+    statement: km.statement,
+    convo: {
+      rows: applyMarks(parsed, convCfg.marks, where),
+      header: code.caption?.replace(/<[^>]+>/g, ''),
+      mono: parsed.isMessage,
+      buttons: convCfg.buttons,
+      buttonsNote: convCfg.buttonsNote,
+    },
+  };
+  skip.push(convCfg.block);
+}
+
+// Evaluación + Qué aprendí en dos columnas (si Evaluación no tiene diálogos largos).
+const evaluation = c.sections.find((s) => s.kind === 'evaluation');
+const learned = c.sections.find((s) => s.kind === 'learned');
+const pairEvalLearned = !!(evaluation && learned && !evaluation.tokens.some((t) => t.type === 'code'));
+
+// Un nombre de caso en negrita dentro del Markdown (p. ej. **Datasets de evaluación**) se vuelve link a ese caso.
+const linkify = (html: string) =>
+  cases
+    .filter((x) => x !== c)
+    .reduce(
+      (out, x) => out.replaceAll(`<strong>${x.h1}</strong>`, `<a class="case-link" href="${casePath(lang, x.data.slug)}"><strong>${x.h1}</strong></a>`),
+      html,
+    );
+
+const ordered = c.sections.filter((s) => !(pairEvalLearned && (s === evaluation || s === learned)));
+---
+
+<Base
+  lang={lang}
+  title={`${c.h1} · ${ui.case.breadcrumbCase} ${pad(c.data.order)} · ${c.data.client}`}
+  description={c.data.summary}
+  alternates={alternates}
+  current="work"
+  currentIsPage={false}
+  ogType="article"
+>
+  <article class="case" aria-labelledby="case-title">
+    <div class="wrap case-head">
+      <nav aria-label={ui.breadcrumbLabel}>
+        <ol class="crumbs" role="list">
+          <li><a href={workAnchor(lang)} set:html={arrows(ui.case.breadcrumbWork)} /></li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page" class="accent">{ui.case.breadcrumbCase} {pad(c.data.order)}</li>
+        </ol>
+      </nav>
+      <h1 id="case-title" class="display case-h1">{c.h1}</h1>
+      <p class="case-sub">{c.sub.plain}<span class="accent">{c.sub.accent}</span></p>
+    </div>
+
+    {
+      c.meta.length > 0 && (
+        <div class="wrap">
+          <dl class="meta" style={`--cols: ${c.meta.length}`}>
+            {c.meta.map((m) => (
+              <div>
+                <dt>{m.label}</dt>
+                <dd set:html={inline(m.value, ui)} />
+              </div>
+            ))}
+          </dl>
+        </div>
+      )
+    }
+
+    <section class="wrap sec sec--tldr" aria-labelledby="sec-tldr">
+      <h2 id="sec-tldr" class="label">TL;DR</h2>
+      <div class="tldr" set:html={renderBlocks(c.tldr, ui)} />
+    </section>
+
+    {
+      ordered.map((s, idx) => {
+        const id = `sec-${idx}`;
+        if (s.kind === 'decisions') {
+          return (
+            <section class="decisions on-dark" aria-labelledby={id}>
+              <div class="wrap">
+                <div class="decisions-head">
+                  <h2 id={id} class="display">{s.heading}</h2>
+                  <span aria-hidden="true">({pad(c.decisions.length)})</span>
+                </div>
+                <ol class="decisions-grid" role="list">
+                  {c.decisions.map((d, n) => (
+                    <li>
+                      <span class="num" aria-hidden="true">{pad(n + 1)}</span>
+                      <h3>{d.title}</h3>
+                      <div class="decision-body">
+                        <Blocks ui={ui} linkify={linkify} blocks={toBlocks(d.tokens, ui)} where={where} sizes="(max-width: 599px) 100vw, 420px" />
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </section>
+          );
+        }
+        const section = (
+          <section class:list={['wrap', 'sec', `sec--${s.kind}`]} aria-labelledby={id}>
+            <h2 id={id} class="label">{s.heading}</h2>
+            <Blocks ui={ui} linkify={linkify}
+              blocks={toBlocks(s.tokens, ui, { terms: true })}
+              conversations={conversations}
+              skip={skip}
+              termsAs={s.kind === 'how' ? 'cards' : 'pills'}
+              where={where}
+            />
+          </section>
+        );
+        if (s.kind === 'how' && keyMoment) {
+          return (
+            <>
+              {section}
+              <section class="wrap key grid-12" aria-labelledby="sec-key">
+                <div class="key-text">
+                  <h2 id="sec-key" class="label">{keyMoment.heading}</h2>
+                  <p class="key-statement">{keyMoment.statement}</p>
+                </div>
+                <AnnotatedConversation class="key-convo" {...keyMoment.convo} />
+              </section>
+            </>
+          );
+        }
+        return section;
+      })
+    }
+
+    {
+      pairEvalLearned && (
+        <div class="wrap pair grid-12">
+          {[evaluation!, learned!].map((s, n) => (
+            <section class="pair-col" aria-labelledby={`pair-${n}`}>
+              <h2 id={`pair-${n}`} class="label">{s.heading}</h2>
+              <div class="prose">
+                <Blocks ui={ui} linkify={linkify} blocks={toBlocks(s.tokens, ui, { terms: true })} termsAs="pills" where={where} />
+              </div>
+            </section>
+          ))}
+        </div>
+      )
+    }
+
+    {
+      c.quote && (
+        <div class="wrap">
+          <blockquote class="band"><p>“{c.quote}”</p></blockquote>
+        </div>
+      )
+    }
+  </article>
+
+  <nav class="wrap case-nav" aria-label={ui.caseNavLabel}>
+    {
+      prev ? (
+        <a class="prev" href={casePath(lang, prev.data.slug)} rel="prev">
+          <span class="dir" set:html={arrows(ui.case.prev)} />
+          <span class="name">{prev.h1}</span>
+        </a>
+      ) : (
+        <span />
+      )
+    }
+    {
+      next && (
+        <a class="next" href={casePath(lang, next.data.slug)} rel="next">
+          <span class="dir" set:html={arrows(ui.case.next)} />
+          <span class="name">{next.h1}</span>
+        </a>
+      )
+    }
+  </nav>
+</Base>
+
+<style>
+  .case-head {
+    padding-block: 40px 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  .crumbs {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    gap: 12px;
+    font-size: var(--fs-small);
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  .crumbs a {
+    text-decoration: none;
+    display: inline-block;
+    padding-block: 2px;
+  }
+
+  .crumbs .accent {
+    font-weight: 700;
+  }
+
+  .case-h1 {
+    font-size: var(--fs-case-h1);
+    overflow-wrap: anywhere;
+    hyphens: manual;
+  }
+
+  .case-sub {
+    font-weight: 600;
+    font-size: var(--fs-sub);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    max-width: 1000px;
+  }
+
+  .meta {
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    gap: 24px;
+    border-top: var(--line);
+    border-bottom: var(--line);
+    padding-block: 20px;
+    font-size: var(--fs-small);
+    line-height: 1.4;
+  }
+
+  .meta dt {
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .meta dd {
+    font-weight: 600;
+  }
+
+  /* Secciones: etiqueta a la izquierda (3 col.), contenido a la derecha; figuras a todo el ancho. */
+  .sec {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gap);
+    row-gap: 18px;
+    align-items: start;
+    padding-bottom: 72px;
+    font-size: var(--fs-body);
+    line-height: 1.55;
+  }
+
+  .sec > :global(*) {
+    grid-column: 4 / -1;
+    max-width: 880px;
+  }
+
+  .sec > h2 {
+    grid-column: 1 / span 3;
+    grid-row: 1 / span 1;
+  }
+
+  .sec:not(.sec--tldr) {
+    position: relative;
+    padding-top: 20px;
+  }
+
+  .sec:not(.sec--tldr)::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: var(--gutter);
+    right: var(--gutter);
+    border-top: var(--line);
+  }
+
+  .sec--tldr {
+    padding-block: 64px;
+  }
+
+  .tldr {
+    font-size: var(--fs-tldr);
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    font-weight: 500;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .sec > :global(h3) {
+    font-size: 1.375rem;
+    font-weight: 700;
+    line-height: 1.2;
+    margin-top: 12px;
+  }
+
+  .sec > :global(ul),
+  .sec > :global(ol) {
+    margin: 0;
+    padding-left: 1.3em;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .sec :global(li::marker) {
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .sec > :global(table) {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: var(--fs-small);
+    line-height: 1.45;
+    background: var(--surface);
+  }
+
+  .sec :global(th),
+  .sec :global(td) {
+    text-align: left;
+    vertical-align: top;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--muted);
+  }
+
+  .sec :global(thead th) {
+    border-bottom: var(--line);
+  }
+
+  .sec :global(pre) {
+    margin: 0;
+    background: var(--surface);
+    padding: 24px;
+    font-family: var(--mono);
+    font-size: 0.875rem;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  /* Figuras: a todo el ancho, caja blanca. */
+  .sec > :global(figure.media),
+  .sec > :global(.convo-block),
+  .sec > :global(.terms-cards) {
+    max-width: none;
+  }
+
+  .sec > :global(figure.media--svg) {
+    grid-column: 1 / -1;
+  }
+
+  :global(figure.media) {
+    background: var(--surface);
+    padding: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  :global(figure.media img) {
+    width: 100%;
+    height: auto;
+  }
+
+  :global(.diagram-full) {
+    display: none;
+    align-self: flex-start;
+    font-size: var(--fs-small);
+    font-weight: 700;
+    padding-block: 4px;
+  }
+
+  @media (max-width: 899.98px) {
+    /* Diagramas: scroll horizontal con un ancho mínimo legible. */
+    :global(.diagram-scroll) {
+      overflow-x: auto;
+    }
+
+    :global(.diagram-scroll img) {
+      min-width: 760px;
+    }
+
+    :global(.diagram-full) {
+      display: inline-block;
+    }
+  }
+
+  :global(figure.media--shot) {
+    background: transparent;
+    padding: 0;
+    max-width: 420px !important;
+  }
+
+  :global(figure.media figcaption) {
+    font-size: var(--fs-meta);
+    color: var(--muted);
+  }
+
+  :global(.on-dark figure.media figcaption) {
+    color: var(--muted-on-dark);
+  }
+
+  /* Tarjetas de "Cómo funciona". */
+  :global(.terms-cards) {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  :global(.terms-cards ul) {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+  }
+
+  :global(.terms-cards li) {
+    background: var(--surface);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  :global(.terms-cards h3) {
+    font-weight: 800;
+    font-size: 1.75rem;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    color: var(--accent);
+  }
+
+  :global(.terms-cards li p) {
+    font-size: var(--fs-small);
+    line-height: 1.45;
+  }
+
+  :global(.terms-pills) {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  :global(.terms-pills .pill) {
+    margin-right: 6px;
+  }
+
+  :global(.code-figure figcaption) {
+    font-size: var(--fs-small);
+  }
+
+  /* La confirmación */
+  .key {
+    padding-bottom: 72px;
+    align-items: start;
+  }
+
+  .key-text {
+    grid-column: span 5;
+    border-top: var(--line);
+    padding-top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .key-statement {
+    font-weight: 700;
+    font-size: var(--fs-sub);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+  }
+
+
+  .key :global(.key-convo) {
+    grid-column: 7 / span 6;
+  }
+
+  /* Decisiones clave (sección negra) */
+  .decisions {
+    background: var(--ink);
+    color: var(--bg);
+    padding-block: 64px 72px;
+    margin-bottom: 64px;
+  }
+
+  .decisions-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+
+  .decisions-head h2 {
+    font-size: var(--fs-section);
+    line-height: 1;
+  }
+
+  .decisions-head span {
+    font-size: var(--fs-small);
+    color: var(--muted-on-dark);
+  }
+
+  .decisions-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 40px 32px;
+  }
+
+  .decisions-grid > li {
+    border-top: 1.5px solid var(--bg);
+    padding-top: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .num {
+    font-weight: 800;
+    font-size: 3rem;
+    line-height: 0.9;
+    letter-spacing: -0.045em;
+    color: var(--accent-on-dark);
+  }
+
+  .decisions-grid h3 {
+    font-weight: 700;
+    font-size: 1.375rem;
+    line-height: 1.2;
+  }
+
+  .decision-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    font-size: 1rem;
+    line-height: 1.5;
+    color: var(--muted-on-dark);
+  }
+
+  .decision-body :global(ul) {
+    margin: 0;
+    padding-left: 1.2em;
+  }
+
+  .decision-body :global(em) {
+    color: var(--bg);
+  }
+
+  /* Evaluación + Qué aprendí */
+  .pair {
+    padding-bottom: 64px;
+  }
+
+  .pair-col {
+    grid-column: span 6;
+    border-top: var(--line);
+    padding-top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .strong-link {
+    font-size: var(--fs-small);
+    font-weight: 700;
+  }
+
+  /* Banda azul */
+  .band {
+    margin: 0 0 64px;
+    background: var(--accent);
+    color: var(--surface);
+    padding: 48px 56px;
+    font-weight: 800;
+    font-size: var(--fs-quote);
+    line-height: 1.02;
+    letter-spacing: -0.04em;
+  }
+
+  /* Caso anterior / siguiente */
+  .case-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+
+  .case-nav a {
+    border-top: var(--line);
+    padding-top: 16px;
+    text-decoration: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .case-nav .next {
+    grid-column: 2;
+    text-align: right;
+  }
+
+  .dir {
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+
+  .case-nav a:hover .dir,
+  .case-nav a:focus-visible .dir {
+    color: var(--accent);
+  }
+
+  .name {
+    font-weight: 800;
+    font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2rem);
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+
+  /* ───── Responsive ───── */
+  @media (max-width: 899.98px) {
+    .meta {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .sec > :global(*),
+    .sec > h2 {
+      grid-column: 1 / -1;
+    }
+
+    .sec > h2 {
+      grid-row: auto;
+    }
+
+    .sec--tldr {
+      padding-block: 40px;
+    }
+
+    .key-text,
+    .key :global(.key-convo),
+    .pair-col {
+      grid-column: 1 / -1;
+    }
+
+    .decisions-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .band {
+      padding: 32px 24px;
+    }
+
+    :global(figure.media) {
+      padding: 16px;
+    }
+  }
+
+  @media (max-width: 599.98px) {
+    .sec > :global(table) {
+      table-layout: fixed;
+      font-size: 0.8125rem;
+    }
+
+    .sec :global(th),
+    .sec :global(td) {
+      padding: 10px 6px;
+      overflow-wrap: anywhere;
+      hyphens: auto;
+    }
+
+    .meta,
+    .decisions-grid,
+    .case-nav {
+      grid-template-columns: 1fr;
+    }
+
+    .case-nav .next {
+      grid-column: 1;
+    }
+  }
+</style>

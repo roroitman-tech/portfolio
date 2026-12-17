@@ -1,0 +1,50 @@
+/* Tokens de design/DESIGN.md. No agregar colores fuera de esta lista. */
+
+/* Respaldo con métricas parecidas a Inter Tight: reduce el salto de diseño mientras carga la fuente. */
+@font-face {
+  font-family: 'Inter Tight Fallback';
+  src: local('Arial'), local('Helvetica Neue'), local('Helvetica');
+  size-adjust: 92%;
+  ascent-override: 105%;
+  descent-override: 26%;
+  line-gap-override: 0%;
+}
+:root {
+  --bg: #f3f2ee;
+  --ink: #111111;
+  --muted: #5e5d59;
+  --accent: #2741e8;
+  --accent-on-dark: #8ea0ff;
+  --muted-on-dark: #c9c8c3;
+  --highlight: #dce2ff;
+  --surface: #ffffff;
+  --ok: #1e8e4f;
+
+  --font: 'Inter Tight', 'Inter Tight Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+
+  --line: 1.5px solid var(--ink);
+  --gutter: 56px;
+  --gap: 24px;
+  --max: 1440px;
+
+  /* Display: 800, tracking -0.04em/-0.055em; escalan con clamp() para no desbordar a 320 px. */
+  --fs-hero: clamp(3.25rem, 1.2rem + 8.9vw, 8rem); /* 128px a 1440 */
+  --fs-case-h1: clamp(2.6rem, 0.6rem + 9.8vw, 9rem); /* 144px a 1440 */
+  --fs-display: clamp(3rem, 1.2rem + 6.4vw, 6.5rem); /* 96–104px */
+  --fs-accordion: clamp(1.75rem, 1.1rem + 2.4vw, 3rem); /* 48px */
+  --fs-section: clamp(2.25rem, 1.2rem + 3.4vw, 4rem); /* 64px */
+  --fs-quote: clamp(2rem, 1rem + 3.4vw, 3.5rem); /* 56px */
+  --fs-lead: clamp(1.5rem, 1.1rem + 1.4vw, 2.25rem); /* 36px */
+  --fs-sub: clamp(1.5rem, 1rem + 1.7vw, 2.5rem); /* 40px */
+  --fs-tldr: clamp(1.25rem, 1rem + 0.9vw, 1.75rem); /* 28px */
+  --fs-body: 1.0625rem; /* 17px */
+  --fs-small: 0.9375rem; /* 15px */
+  --fs-meta: 0.8125rem; /* 13px */
+}
+
+@media (max-width: 899.98px) {
+  :root {
+    --gutter: 20px;
+  }
+}

@@ -1,0 +1,184 @@
+---
+/**
+ * Conversación anotada (recurso firma del sitio): caja blanca tipo transcripción.
+ * Va en un <figure>; el encabezado en mayúsculas pequeñas es el <figcaption>,
+ * o el pie de figura cuando se pasa `caption`.
+ */
+import { decorate, type Row } from '../lib/conversation';
+
+interface Props {
+  rows: Row[];
+  /** Encabezado: [izquierda, derecha] o un solo texto. */
+  header?: string | [string, string];
+  /** Pie de figura en --muted (si existe, es el figcaption y el encabezado queda decorativo). */
+  caption?: string;
+  pills?: string[];
+  buttons?: string[];
+  buttonsNote?: string;
+  /** Mensaje único (bloque de código sin hablantes): tipografía monoespaciada. */
+  mono?: boolean;
+  class?: string;
+}
+
+const { rows, header, caption, pills = [], buttons = [], buttonsNote, mono = false, class: className } = Astro.props;
+const headerParts = header ? (Array.isArray(header) ? header : [header]) : [];
+const headerIsCaption = !caption && headerParts.length > 0;
+---
+
+<figure class:list={['convo', className]}>
+  {
+    headerParts.length > 0 &&
+      (headerIsCaption ? (
+        <figcaption class="convo-head eyebrow">
+          {headerParts.map((p) => <span>{p}</span>)}
+        </figcaption>
+      ) : (
+        <div class="convo-head eyebrow">
+          {headerParts.map((p) => <span>{p}</span>)}
+        </div>
+      ))
+  }
+  <div class:list={['convo-box', { mono }]}>
+    {
+      rows.map((row) =>
+        row.type === 'label' ? (
+          <p class="convo-label eyebrow">{row.text}</p>
+        ) : row.type === 'note' ? (
+          <p class="convo-note" set:html={row.html} />
+        ) : (
+          <p class="convo-turn">
+            {row.speaker && <strong>{row.speaker}:</strong>} <Fragment set:html={row.html} />
+          </p>
+        ),
+      )
+    }
+    {
+      buttons.length > 0 && (
+        <ul class="convo-buttons" role="list">
+          {buttons.map((b, i) => (
+            <li class:list={['convo-button', { primary: i === 0 }]}>{b}</li>
+          ))}
+        </ul>
+      )
+    }
+    {buttonsNote && <p class="convo-note convo-note--flush" set:html={decorate(buttonsNote)} />}
+    {
+      pills.length > 0 && (
+        <ul class="convo-pills" role="list">
+          {pills.map((p) => (
+            <li class="convo-pill" set:html={decorate(p)} />
+          ))}
+        </ul>
+      )
+    }
+  </div>
+  {caption && <figcaption class="convo-caption">{caption}</figcaption>}
+</figure>
+
+<style>
+  .convo {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    color: var(--ink);
+  }
+
+  .convo-box {
+    background: var(--surface);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    font-size: var(--fs-small);
+    line-height: 1.5;
+  }
+
+  .convo-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    background: var(--surface);
+    padding: 24px 24px 0;
+    margin-bottom: -10px;
+  }
+
+  .convo-box.mono {
+    font-family: var(--mono);
+    font-size: 0.875rem;
+    gap: 6px;
+    line-height: 1.6;
+  }
+
+  .convo-label {
+    margin-top: 8px;
+  }
+
+  .convo-label:first-child {
+    margin-top: 0;
+  }
+
+  .convo-turn strong {
+    font-weight: 700;
+  }
+
+  .convo-note {
+    font-family: var(--font);
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--accent);
+    padding-left: clamp(16px, 12%, 120px);
+    margin-top: -6px;
+  }
+
+  .mono .convo-note {
+    margin-block: 2px 6px;
+  }
+
+  .convo-note--flush {
+    padding-left: 0;
+    margin-top: 0;
+  }
+
+  .convo-buttons,
+  .convo-pills {
+    list-style: none;
+    margin: 4px 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-family: var(--font);
+  }
+
+  .convo-button {
+    border: 1.5px solid var(--ink);
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .convo-button.primary {
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  .convo-pill {
+    border: 1.5px solid var(--accent);
+    color: var(--accent);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .convo-caption {
+    font-size: var(--fs-meta);
+    color: var(--muted);
+  }
+
+  :global(.on-dark) .convo-caption {
+    color: var(--muted-on-dark);
+  }
+</style>

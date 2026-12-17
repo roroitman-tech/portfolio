@@ -1,0 +1,318 @@
+---
+import type { Ui, Home } from '../lib/content';
+import { pagePath, workAnchor, type Lang } from '../lib/i18n';
+import type { NavKey } from '../layouts/Base.astro';
+import LangSwitch from './LangSwitch.astro';
+
+interface Props {
+  lang: Lang;
+  ui: Ui;
+  nav: Home['nav'];
+  name: string;
+  alternates: Record<Lang, string>;
+  current: NavKey;
+  currentIsPage: boolean;
+}
+
+const { lang, ui, nav, name, alternates, current, currentIsPage } = Astro.props;
+
+const items: { key: Exclude<NavKey, null>; label: string; href: string }[] = [
+  { key: 'work', label: nav.work, href: workAnchor(lang) },
+  { key: 'process', label: nav.process, href: pagePath('process', lang) },
+  { key: 'principles', label: nav.principles, href: pagePath('principles', lang) },
+  { key: 'about', label: nav.about, href: pagePath('about', lang) },
+];
+
+const ariaCurrent = (key: string) => (key === current ? (currentIsPage ? 'page' : 'true') : undefined);
+---
+
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="brand" href={pagePath('home', lang)}>{name}</a>
+
+    <!-- Mobile: el selector queda siempre visible en la barra, entre el nombre y "Menú". -->
+    <LangSwitch lang={lang} ui={ui} alternates={alternates} class="lang--bar" />
+
+    <button
+      class="menu-toggle"
+      type="button"
+      aria-expanded="false"
+      aria-controls="site-menu"
+      data-menu-toggle
+    >
+      <span class="menu-label">{ui.menu}</span>
+      <span class="menu-icon" aria-hidden="true"></span>
+    </button>
+
+    <div class="menu" id="site-menu" data-menu>
+      <nav class="primary" aria-label={ui.navLabel}>
+        <ul role="list">
+          {
+            items.map((item) => (
+              <li>
+                <a href={item.href} aria-current={ariaCurrent(item.key)}>
+                  {item.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+
+      <div class="tools">
+        <LangSwitch lang={lang} ui={ui} alternates={alternates} class="lang--desktop" />
+        <a class="contact" href="#contacto">{nav.contact}</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<script>
+  // Menú mobile: abre/cierra, Esc lo cierra y devuelve el foco al botón.
+  const toggle = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
+  const menu = document.querySelector<HTMLElement>('[data-menu]');
+  if (toggle && menu) {
+    const mq = window.matchMedia('(max-width: 899.98px)');
+    const setOpen = (open: boolean) => {
+      toggle.setAttribute('aria-expanded', String(open));
+      menu.classList.toggle('is-open', open);
+    };
+    toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+        setOpen(false);
+        toggle.focus();
+      }
+    });
+    // Al tocar un link del menú (p. ej. "Contacto" o "Trabajo"), se cierra.
+    menu.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('a') && mq.matches) setOpen(false);
+    });
+    mq.addEventListener('change', () => setOpen(false));
+  }
+</script>
+
+<style>
+  .site-header {
+    border-bottom: var(--line);
+    background: var(--bg);
+    color: var(--ink);
+  }
+
+  :global(.theme-dark) .site-header {
+    background: var(--ink);
+    color: var(--bg);
+    border-bottom-color: color-mix(in srgb, var(--bg) 22%, var(--ink));
+  }
+
+  .bar {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 16px;
+    min-height: 74px;
+    padding-block: 12px;
+  }
+
+  .brand {
+    justify-self: start;
+    font-weight: 800;
+    font-size: 1.25rem;
+    letter-spacing: -0.03em;
+    text-decoration: none;
+    padding-block: 8px;
+  }
+
+  .menu {
+    display: contents;
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+  }
+
+  .primary ul {
+    gap: 8px;
+    font-size: var(--fs-small);
+    font-weight: 500;
+  }
+
+  .primary a {
+    display: inline-block;
+    padding: 10px 12px;
+    text-decoration: none;
+  }
+
+  .primary a[aria-current] {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 6px;
+  }
+
+  :global(.theme-dark) .primary a[aria-current] {
+    color: var(--accent-on-dark);
+  }
+
+  .tools {
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .bar :global(.lang--bar) {
+    display: none;
+  }
+
+  .contact {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 10px 18px;
+    background: var(--ink);
+    color: var(--bg);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .contact:hover,
+  .contact:focus-visible {
+    background: var(--accent);
+    color: var(--surface);
+  }
+
+  :global(.theme-dark) .contact {
+    background: var(--bg);
+    color: var(--ink);
+  }
+
+  :global(.theme-dark) .contact:hover,
+  :global(.theme-dark) .contact:focus-visible {
+    background: var(--accent-on-dark);
+    color: var(--ink);
+  }
+
+  .menu-toggle {
+    display: none;
+  }
+
+  /* ───── Mobile ───── */
+  @media (max-width: 899.98px) {
+    .bar {
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      column-gap: 10px;
+      row-gap: 8px;
+    }
+
+    .brand {
+      font-size: 1.125rem;
+      white-space: nowrap;
+    }
+
+    .bar :global(.lang--bar) {
+      display: block;
+    }
+
+    .bar :global(.lang--desktop) {
+      display: none;
+    }
+
+    .menu {
+      display: flex;
+      grid-column: 1 / -1;
+      flex-direction: column;
+      gap: 16px;
+      padding-bottom: 8px;
+    }
+
+    .primary ul {
+      flex-wrap: wrap;
+      gap: 0 4px;
+      margin-left: -12px;
+    }
+
+    .tools {
+      justify-self: start;
+    }
+
+    /* Con JS, el menú se colapsa detrás del botón "Menú". */
+    :global(.js) .menu-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      justify-self: end;
+      min-height: 44px;
+      padding: 10px 14px;
+      background: transparent;
+      border: 1.5px solid currentColor;
+      font-size: var(--fs-small);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    :global(.js) .menu:not(.is-open) {
+      display: none;
+    }
+
+    :global(.js) .menu.is-open .primary ul {
+      flex-direction: column;
+      margin-left: 0;
+    }
+
+    :global(.js) .menu.is-open .primary a {
+      display: block;
+      padding: 12px 0;
+      font-size: 1.25rem;
+      font-weight: 600;
+      border-bottom: 1px solid currentColor;
+    }
+
+    /* A 320–379 px solo se ve el ícono; el nombre accesible sigue siendo "Menú". */
+    @media (max-width: 359.98px) {
+      :global(.js) .menu-toggle {
+        padding: 10px 12px;
+      }
+
+      .menu-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+      }
+    }
+
+    .menu-icon {
+      position: relative;
+      width: 16px;
+      height: 10px;
+      border-top: 2px solid currentColor;
+      border-bottom: 2px solid currentColor;
+    }
+
+    [aria-expanded='true'] .menu-icon {
+      border: 0;
+    }
+
+    [aria-expanded='true'] .menu-icon::before,
+    [aria-expanded='true'] .menu-icon::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 4px;
+      width: 16px;
+      border-top: 2px solid currentColor;
+      transform: rotate(45deg);
+    }
+
+    [aria-expanded='true'] .menu-icon::after {
+      transform: rotate(-45deg);
+    }
+  }
+</style>

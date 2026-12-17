@@ -1,0 +1,38 @@
+---
+import SimplePage from './SimplePage.astro';
+import { getHome, getUi } from '../lib/content';
+import { pagePath, type Lang } from '../lib/i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const ui = await getUi(lang);
+const home = await getHome(lang);
+---
+
+<SimplePage
+  lang={lang}
+  title={`${ui.notFound.title} · ${home.hero.name}`}
+  heading={ui.notFound.title}
+  description={ui.notFound.text}
+  alternates={{ es: pagePath('404', 'es'), en: pagePath('404', 'en') }}
+  noindex
+>
+  <div slot="intro" class="intro">
+    <p>{ui.notFound.text}</p>
+    <a class="btn btn--primary" href={pagePath('home', lang)}>{ui.notFound.link}</a>
+  </div>
+</SimplePage>
+
+<style>
+  .intro {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 24px;
+    padding-bottom: 40px;
+    font-size: var(--fs-tldr);
+    line-height: 1.35;
+  }
+</style>

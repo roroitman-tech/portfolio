@@ -1,0 +1,13 @@
+---
+/** Link externo: abre en otra pestaña y lo avisa (texto visible para todos). */
+interface Props {
+  href: string;
+  newTabText: string;
+  class?: string;
+}
+const { href, newTabText, class: className } = Astro.props;
+---
+
+<a href={href} target="_blank" rel="noopener noreferrer" class={className}
+  ><slot /> <span aria-hidden="true">↗</span><span class="sr-only"> {newTabText}</span></a
+>

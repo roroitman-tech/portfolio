@@ -1,0 +1,140 @@
+---
+/**
+ * Renderiza los bloques de una sección de caso. Cada bloque es un hijo directo,
+ * para que la grilla de la sección los ubique (las figuras ocupan todo el ancho).
+ */
+import { Image } from 'astro:assets';
+import AnnotatedConversation from './AnnotatedConversation.astro';
+import type { Block } from '../lib/blocks';
+import { resolveImage } from '../lib/assets';
+import { applyMarks, decorate, parseDialog, type Mark } from '../lib/conversation';
+import type { Ui } from '../lib/content';
+
+export interface ConversationCfg {
+  block: number;
+  marks: Mark[];
+  buttons?: string[];
+  buttonsNote?: string;
+}
+
+interface Props {
+  blocks: Block[];
+  ui: Ui;
+  conversations?: ConversationCfg[];
+  /** Bloques de código que se muestran en otra sección (p. ej. "La confirmación"). */
+  skip?: number[];
+  /** Cómo se muestran las listas "**Término:** texto". */
+  termsAs?: 'cards' | 'pills';
+  where: string;
+  /** Tamaños para las imágenes PNG. */
+  sizes?: string;
+  /** Transformación final del HTML de texto (p. ej. links a otros casos). */
+  linkify?: (html: string) => string;
+}
+
+const {
+  blocks,
+  ui,
+  conversations = [],
+  skip = [],
+  termsAs = 'cards',
+  where,
+  sizes = '(max-width: 899px) 100vw, 900px',
+  linkify = (html: string) => html,
+} = Astro.props;
+
+const stripTags = (html: string) => html.replace(/<[^>]+>/g, '');
+---
+
+{
+  blocks.map((b) => {
+    if (b.kind === 'html') return <Fragment set:html={linkify(b.html)} />;
+
+    if (b.kind === 'terms')
+      return termsAs === 'cards' ? (
+        <div class="terms-cards">
+          {b.intro && <div class="terms-intro" set:html={b.intro} />}
+          <ul role="list">
+            {b.items.map((it) => (
+              <li>
+                <h3>{it.term}</h3>
+                <p set:html={it.html} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <ul class="terms-pills" role="list">
+          {b.items.map((it) => (
+            <li>
+              <strong class="pill">{it.term}</strong> <span set:html={it.html} />
+            </li>
+          ))}
+        </ul>
+      );
+
+    if (b.kind === 'figure') {
+      const img = resolveImage(b.src);
+      return (
+        <figure class:list={['media', { 'media--svg': img.kind === 'svg', 'media--shot': img.kind === 'raster' }]}>
+          {img.kind === 'svg' ? (
+            <>
+              {/* Debajo de 900 px: scroll horizontal accesible con teclado + link al SVG completo. */}
+              <div class="diagram-scroll" tabindex="0" role="region" aria-label={b.alt} data-scroll-region>
+                <img src={img.src} width={img.width} height={img.height} alt={b.alt} loading="lazy" decoding="async" />
+              </div>
+              <a class="diagram-full" href={img.src} target="_blank" rel="noopener">
+                <Fragment set:html={decorate(ui.diagramFull.replace(/&/g, '&amp;'))} />
+                <span class="sr-only"> {ui.newTab}</span>
+              </a>
+            </>
+          ) : (
+            <Image src={img.meta} alt={b.alt} widths={[360, 560, 840]} sizes={sizes} loading="lazy" />
+          )}
+          {b.caption && <figcaption set:html={b.caption} />}
+        </figure>
+      );
+    }
+
+    // Bloque de código
+    if (skip.includes(b.index)) return null;
+    const cfg = conversations.find((c) => c.block === b.index);
+    if (cfg) {
+      const parsed = parseDialog(b.code);
+      const rows = applyMarks(parsed, cfg.marks, `${where} · bloque ${b.index}`);
+      let header: string | undefined = b.caption ? stripTags(b.caption) : undefined;
+      if (!header && rows[0]?.type === 'label') header = (rows.shift() as { text: string }).text;
+      return (
+        <AnnotatedConversation
+          class="convo-block"
+          rows={rows}
+          header={header}
+          buttons={cfg.buttons}
+          buttonsNote={cfg.buttonsNote}
+          mono={parsed.isMessage}
+        />
+      );
+    }
+    return (
+      <figure class="code-figure">
+        {b.caption && <figcaption class="label" set:html={b.caption} />}
+        <pre><code>{b.code}</code></pre>
+      </figure>
+    );
+  })
+}
+
+<script>
+  // Mejora progresiva: si el diagrama entra sin scroll, no hace falta que sea una parada de tabulación.
+  const regions = document.querySelectorAll<HTMLElement>('[data-scroll-region]');
+  const update = () =>
+    regions.forEach((r) => {
+      if (r.scrollWidth > r.clientWidth + 1) r.setAttribute('tabindex', '0');
+      else r.removeAttribute('tabindex');
+    });
+  if (regions.length) {
+    update();
+    window.addEventListener('resize', update);
+    document.querySelectorAll('[data-scroll-region] img').forEach((img) => img.addEventListener('load', update));
+  }
+</script>

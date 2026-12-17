@@ -1,0 +1,28 @@
+# Dependencias y build
+node_modules/
+dist/
+.astro/
+
+# Tests
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Entorno y sistema
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+.vercel/
+
+# Configuración local de Claude Code
+.claude/settings.local.json
+.claude/launch.json
+
+# Material de trabajo que no se publica
+design/reference/
+design/screens/
+PROMPT.md
+LEEME.md
