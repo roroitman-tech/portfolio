@@ -46,4 +46,4 @@ Falla si hay cualquier violación. GitHub Actions lo corre en cada push (`.githu
 
 ## Publicación
 
-Vercel detecta Astro solo: build `npm run build`, salida `dist/`. Definí la variable de entorno `SITE_URL` con la URL pública (por ejemplo `https://tu-proyecto.vercel.app`) para que el sitemap, los canonical y Open Graph usen esa dirección.
+Vercel detecta Astro solo: build `npm run build`, salida `dist/`. El sitio está en https://rocioroitman.vercel.app. Esa dirección está en `astro.config.mjs` (`site`) y la usan el sitemap, los canonical y Open Graph; si cambia, se actualiza ahí o con la variable de entorno `SITE_URL`. `vercel.json` hace que las direcciones inexistentes bajo `/en/` muestren la página 404 en inglés.
