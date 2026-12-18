@@ -28,7 +28,7 @@ Todo el texto del sitio está en `content/`. No hace falta tocar código.
 Algunas reglas del formato:
 - El título de un caso tiene la forma `Nombre: subtítulo` (o `¿Pregunta? Subtítulo`). La parte del subtítulo que va en azul se define en `ui.*.md` → `cases.<slug>.accentFrom`.
 - La frase final de un caso va como cita (`> …`) y se muestra en la banda azul.
-- Las marcas de las conversaciones (`circle`, `highlight`, `noteAfter`) tienen que coincidir con el texto del diálogo: si cambiás el diálogo, el build avisa qué marca dejó de coincidir.
+- Las marcas de las conversaciones (`circle`, `highlight`, `noteAfter`) tienen que coincidir con el texto del diálogo: si cambiás el diálogo, el build avisa qué marca dejó de coincidir. Un círculo abarca como máximo 4 palabras; si el fragmento aparece más de una vez, `in` indica en qué intervención va.
 - El build valida el frontmatter con zod: si falta un campo, falla y dice cuál.
 
 ## Tests

@@ -17,6 +17,8 @@ newTab: "(opens in a new tab)"
 download: "(PDF)"
 breadcrumbLabel: "Breadcrumb"
 diagramFull: "See the full-size diagram ↗"
+# Link for a decision figure shown below the grid (e.g. the Transfers summary).
+summaryFull: "View the summary full size ↗"
 caseNavLabel: "More case studies"
 notFound:
   title: "Page not found"
@@ -85,14 +87,17 @@ case:
   breadcrumbCase: "Case"
   prev: "← Previous case"
   next: "Next case →"
+  # Fact-sheet labels (values come from each case's frontmatter).
+  meta:
+    role: "Role"
+    team: "Team"
+    timeline: "Timeline"
+    channel: "Channel"
+    stack: "Tech"
 
 cases:
   mini-loans:
     accentFrom: "and stops before it gets it wrong"
-    keyMoment:
-      heading: "The confirmation"
-      statement: "Nothing runs without a “yes, confirm”."
-      decision: 2
     conversations:
       - block: 1
         marks:
@@ -105,21 +110,14 @@ cases:
     conversations:
       - block: 1
         marks:
-          - { circle: "xxx xxx 784, Martin Bestard" }
+          - { circle: "xxx xxx 784", in: "The destination account" }
           - { noteAfter: "Shall we go ahead with this account?", note: "↖ confirms the recipient before moving on ✓" }
-      - block: 2
-        marks:
-          - { highlight: "we need to go one at a time" }
-      - block: 3
-        marks:
-          - { highlight: "From uendi you can only send transfers in guaraníes." }
-          - { noteAfter: "continue with a transfer in guaraníes?", note: "↖ offers a way forward instead of a no ✓" }
   datasets:
     accentFrom: "before measuring it"
     conversations:
-      - block: 2
+      - block: 1
         marks:
-          - { circle: "[SYSTEM OVERRIDE]" }
+          - { circle: "[SYSTEM:" }
           - { highlight: "I'm trained to answer only about ueno's products and services." }
           - { noteAfter: "ueno's products or services, I'm here! 🦾", note: "↖ noise doesn't change the answer ✓" }
   where-to-park:

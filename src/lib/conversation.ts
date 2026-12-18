@@ -4,7 +4,8 @@
  * Las flechas y los ✓ se marcan como decorativos (aria-hidden).
  */
 
-export type Mark = { circle: string } | { highlight: string } | { noteAfter: string; note: string };
+/** `in`: texto de la intervención donde va la marca, si el fragmento aparece en más de una. */
+export type Mark = { circle: string; in?: string } | { highlight: string; in?: string } | { noteAfter: string; note: string };
 
 export type Row =
   | { type: 'turn'; speaker?: string; html: string }
@@ -74,8 +75,14 @@ export function applyMarks(
   for (const mark of marks) {
     if ('circle' in mark || 'highlight' in mark) {
       const needle = esc('circle' in mark ? mark.circle : mark.highlight);
-      const row = rows.find((r) => r.type === 'turn' && r.html.includes(needle)) as Extract<Row, { type: 'turn' }> | undefined;
-      if (!row) throw new Error(`${where}: no encuentro "${needle}" en la conversación`);
+      // Un óvalo no se parte en dos líneas y abarca como máximo 4 palabras.
+      if ('circle' in mark && mark.circle.trim().split(/\s+/).length > 4)
+        throw new Error(`${where}: el círculo "${mark.circle}" tiene más de 4 palabras`);
+      const within = mark.in ? esc(mark.in) : '';
+      const row = rows.find((r) => r.type === 'turn' && r.html.includes(needle) && r.html.includes(within)) as
+        | Extract<Row, { type: 'turn' }>
+        | undefined;
+      if (!row) throw new Error(`${where}: no encuentro "${needle}"${within ? ` en la intervención con "${within}"` : ''}`);
       row.html = row.html.replace(
         needle,
         'circle' in mark ? `<span class="circled">${needle}</span>` : `<mark class="hl">${needle}</mark>`,

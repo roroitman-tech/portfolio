@@ -204,6 +204,7 @@ export type SectionKind =
   | 'tldr'
   | 'how'
   | 'decisions'
+  | 'steps'
   | 'evaluation'
   | 'learned'
   | 'generic';
@@ -214,6 +215,8 @@ const KINDS: Record<string, SectionKind> = {
   'how it works': 'how',
   'decisiones clave': 'decisions',
   'key decisions': 'decisions',
+  'cómo lo hice': 'steps',
+  'how i did it': 'steps',
   evaluación: 'evaluation',
   evaluation: 'evaluation',
   'qué aprendí': 'learned',
@@ -240,6 +243,8 @@ export interface Case {
   sections: CaseSection[];
   quote?: string;
   decisions: { title: string; tokens: Token[] }[];
+  /** Pasos numerados (p. ej. "Cómo lo hice" en Datasets): HTML en línea de cada ítem. */
+  steps: string[];
 }
 
 const upperFirst = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1);
@@ -275,14 +280,18 @@ export async function getCases(lang: Lang): Promise<Case[]> {
       tokens: s.tokens,
     }));
 
-    // TL;DR: texto + ficha (tabla de 2 columnas).
-    const tldrSection = sections.find((s) => s.kind === 'tldr');
-    const table = tldrSection?.tokens.find((t): t is Tokens.Table => t.type === 'table');
-    const meta = (table?.rows ?? []).map((row) => ({
-      label: stripBold(row[0].text),
-      value: row[1].text,
-    }));
-    const tldr = tldrSection?.tokens.filter((t) => t.type !== 'table') ?? [];
+    // TL;DR: solo el texto. La ficha sale del frontmatter, con las etiquetas de ui.*.md.
+    const tldr = sections.find((s) => s.kind === 'tldr')?.tokens ?? [];
+    const metaKeys = ['role', 'team', 'timeline', 'channel', 'stack'] as const;
+    const meta = metaKeys
+      .filter((k) => e.data[k])
+      .map((k) => ({ label: ui.case.meta[k], value: String(e.data[k]) }));
+
+    // Pasos numerados: la lista ordenada de la sección "Cómo lo hice".
+    const stepsSection = sections.find((s) => s.kind === 'steps');
+    const stepsList = stepsSection?.tokens.find((t): t is Tokens.List => t.type === 'list' && (t as Tokens.List).ordered);
+    const steps = (stepsList?.items ?? []).map((it) => inline(it.text, ui));
+    if (stepsSection && !steps.length) throw new Error(`${file}: "${stepsSection.heading}" tiene que ser una lista numerada`);
 
     // Frase final (blockquote) → banda azul.
     let quote: string | undefined;
@@ -315,6 +324,7 @@ export async function getCases(lang: Lang): Promise<Case[]> {
       sections: sections.filter((s) => s.kind !== 'tldr'),
       quote,
       decisions,
+      steps,
     } satisfies Case;
   });
   return cases.sort((a, b) => a.data.order - b.data.order);

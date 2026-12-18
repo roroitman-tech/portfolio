@@ -34,8 +34,8 @@ const pages = defineCollection({
 });
 
 const conversationMark = z.union([
-  z.object({ circle: z.string() }),
-  z.object({ highlight: z.string() }),
+  z.object({ circle: z.string(), in: z.string().optional() }),
+  z.object({ highlight: z.string(), in: z.string().optional() }),
   z.object({ noteAfter: z.string(), note: z.string() }),
 ]);
 
@@ -54,6 +54,7 @@ const ui = defineCollection({
     breadcrumbLabel: z.string(),
     caseNavLabel: z.string(),
     diagramFull: z.string(),
+    summaryFull: z.string(),
     notFound: z.object({ title: z.string(), text: z.string(), link: z.string() }),
     home: z.object({
       available: z.string(),
@@ -94,14 +95,18 @@ const ui = defineCollection({
       breadcrumbCase: z.string(),
       prev: z.string(),
       next: z.string(),
+      meta: z.object({
+        role: z.string(),
+        team: z.string(),
+        timeline: z.string(),
+        channel: z.string(),
+        stack: z.string(),
+      }),
     }),
     cases: z.record(
       z.string(),
       z.object({
         accentFrom: z.string(),
-        keyMoment: z
-          .object({ heading: z.string(), statement: z.string(), decision: z.number().int().positive() })
-          .optional(),
         conversations: z
           .array(
             z.object({

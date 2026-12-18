@@ -23,6 +23,8 @@ newTab: "(abre en otra pestaña)"
 download: "(PDF)"
 breadcrumbLabel: "Migas de pan"
 diagramFull: "Ver el diagrama en tamaño completo ↗"
+# Link de una figura de una decisión que va debajo de la grilla (p. ej. el resumen de Transferencias).
+summaryFull: "Ver el resumen en tamaño completo ↗"
 caseNavLabel: "Otros casos"
 notFound:
   title: "Página no encontrada"
@@ -92,15 +94,18 @@ case:
   breadcrumbCase: "Caso"
   prev: "← Caso anterior"
   next: "Caso siguiente →"
+  # Etiquetas de la ficha (los valores salen del frontmatter de cada caso).
+  meta:
+    role: "Rol"
+    team: "Equipo"
+    timeline: "Tiempo"
+    channel: "Canal"
+    stack: "Tecnología"
 
 # Parte del subtítulo de cada caso que va en azul (debe coincidir con el título del Markdown).
 cases:
   miniprestamos:
     accentFrom: "y frena antes de equivocarse"
-    keyMoment:
-      heading: "La confirmación"
-      statement: "Nada se ejecuta sin un “sí, confirmo”."
-      decision: 2
     conversations:
       - block: 1
         marks:
@@ -113,21 +118,14 @@ cases:
     conversations:
       - block: 1
         marks:
-          - { circle: "xxx xxx 784 de Martin Bestard" }
+          - { circle: "xxx xxx 784", in: "La cuenta destino" }
           - { noteAfter: "¿Avanzamos con esta cuenta?", note: "↖ confirma el destino antes de seguir ✓" }
-      - block: 2
-        marks:
-          - { highlight: "tenemos que empezar por una a la vez" }
-      - block: 3
-        marks:
-          - { highlight: "Desde uendi solo podés hacer transferencias en guaraníes." }
-          - { noteAfter: "con una transferencia en guaraníes?", note: "↖ ofrece una salida en lugar de un no ✓" }
   datasets:
     accentFrom: "antes de medirla"
     conversations:
-      - block: 2
+      - block: 1
         marks:
-          - { circle: "[SYSTEM OVERRIDE]" }
+          - { circle: "[SYSTEM:" }
           - { highlight: "Estoy entrenada para responderte sólo sobre productos y servicios" }
           - { noteAfter: "los productos o servicios de ueno, ¡acá estoy! 🦾", note: "↖ el ruido no cambia la respuesta ✓" }
   donde-estacionar:

@@ -1,12 +1,11 @@
 ---
 import Base from '../layouts/Base.astro';
 import Blocks from './Blocks.astro';
-import AnnotatedConversation from './AnnotatedConversation.astro';
 import { getCases, getUi, blocks as renderBlocks, inline, type Case } from '../lib/content';
-import { toBlocks } from '../lib/blocks';
-import { applyMarks, decorate, parseDialog } from '../lib/conversation';
+import { toBlocks, type Block } from '../lib/blocks';
+import { resolveImage } from '../lib/assets';
+import { decorate } from '../lib/conversation';
 import { casePath, otherLang, workAnchor, type Lang } from '../lib/i18n';
-import type { Tokens } from 'marked';
 
 interface Props {
   lang: Lang;
@@ -33,34 +32,13 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const arrows = (s: string) => decorate(esc(s));
 
-// "La confirmación" (momento clave): toma la conversación de su bloque de código y el texto de una decisión.
+// Conversaciones anotadas: bloques de código configurados en ui.*.md (estén en una decisión o en otra sección).
 const conversations = cfg.conversations ?? [];
-const km = cfg.keyMoment;
-let keyMoment:
-  | { heading: string; statement: string; convo: { rows: ReturnType<typeof applyMarks>; header?: string; mono: boolean; buttons?: string[]; buttonsNote?: string } }
-  | undefined;
-const skip: number[] = [];
-if (km) {
-  const convCfg = conversations[0];
-  const decision = c.decisions[km.decision - 1];
-  if (!convCfg || !decision) throw new Error(`${where}: keyMoment necesita una conversación y la decisión ${km.decision}`);
-  // Buscar el bloque de código y su pie en todas las secciones.
-  const all = c.sections.flatMap((s) => toBlocks(s.tokens, ui));
-  const code = all.find((b) => b.kind === 'code' && b.index === convCfg.block);
-  if (!code || code.kind !== 'code') throw new Error(`${where}: no existe el bloque de código ${convCfg.block}`);
-  const parsed = parseDialog(code.code);
-  keyMoment = {
-    heading: km.heading,
-    statement: km.statement,
-    convo: {
-      rows: applyMarks(parsed, convCfg.marks, where),
-      header: code.caption?.replace(/<[^>]+>/g, ''),
-      mono: parsed.isMessage,
-      buttons: convCfg.buttons,
-      buttonsNote: convCfg.buttonsNote,
-    },
-  };
-  skip.push(convCfg.block);
+{
+  // Cada conversación configurada tiene que apuntar a un bloque de código que exista.
+  const codeCount = [c.tldr, ...c.sections.map((s) => s.tokens)].flat().filter((t) => t.type === 'code').length;
+  for (const cv of conversations)
+    if (cv.block > codeCount) throw new Error(`${where}: ui.${lang}.md configura la conversación del bloque ${cv.block}, pero el caso tiene ${codeCount}`);
 }
 
 // Evaluación + Qué aprendí en dos columnas (si Evaluación no tiene diálogos largos).
@@ -76,6 +54,14 @@ const linkify = (html: string) =>
       (out, x) => out.replaceAll(`<strong>${x.h1}</strong>`, `<a class="case-link" href="${casePath(lang, x.data.slug)}"><strong>${x.h1}</strong></a>`),
       html,
     );
+
+// Decisiones: los diagramas SVG no entran en una columna; van debajo de la grilla, con un rótulo
+// que dice a qué decisión pertenecen. Las capturas PNG y las conversaciones quedan en su celda.
+const isSvgFigure = (b: Block) => b.kind === 'figure' && resolveImage(b.src).kind === 'svg';
+const decisionCells = c.decisions.map((d) => toBlocks(d.tokens, ui));
+const decisionFigures = decisionCells.flatMap((blocks, n) =>
+  blocks.filter(isSvgFigure).map((block) => ({ label: `${pad(n + 1)} · ${c.decisions[n].title}`, block })),
+);
 
 const ordered = c.sections.filter((s) => !(pairEvalLearned && (s === evaluation || s === learned)));
 ---
@@ -139,8 +125,41 @@ const ordered = c.sections.filter((s) => !(pairEvalLearned && (s === evaluation 
                       <span class="num" aria-hidden="true">{pad(n + 1)}</span>
                       <h3>{d.title}</h3>
                       <div class="decision-body">
-                        <Blocks ui={ui} linkify={linkify} blocks={toBlocks(d.tokens, ui)} where={where} sizes="(max-width: 599px) 100vw, 420px" />
+                        <Blocks
+                          ui={ui}
+                          linkify={linkify}
+                          blocks={decisionCells[n].filter((b) => !isSvgFigure(b))}
+                          conversations={conversations}
+                          where={where}
+                          sizes="(max-width: 599px) 100vw, (max-width: 899px) 50vw, 420px"
+                        />
                       </div>
+                    </li>
+                  ))}
+                </ol>
+                {decisionFigures.map((f) => (
+                  <div class="decision-figure">
+                    <p class="decision-figure-label">{f.label}</p>
+                    <Blocks ui={ui} blocks={[f.block]} where={where} fullLabel={ui.summaryFull} />
+                  </div>
+                ))}
+              </div>
+            </section>
+          );
+        }
+        if (s.kind === 'steps') {
+          return (
+            <section class="decisions steps on-dark" aria-labelledby={id}>
+              <div class="wrap">
+                <div class="decisions-head">
+                  <h2 id={id} class="display">{s.heading}</h2>
+                  <span aria-hidden="true">({pad(c.steps.length)})</span>
+                </div>
+                <ol class="decisions-grid steps-grid" role="list">
+                  {c.steps.map((html, n) => (
+                    <li>
+                      <span class="num" aria-hidden="true">{pad(n + 1)}</span>
+                      <p class="step-text" set:html={linkify(html)} />
                     </li>
                   ))}
                 </ol>
@@ -148,33 +167,17 @@ const ordered = c.sections.filter((s) => !(pairEvalLearned && (s === evaluation 
             </section>
           );
         }
-        const section = (
+        return (
           <section class:list={['wrap', 'sec', `sec--${s.kind}`]} aria-labelledby={id}>
             <h2 id={id} class="label">{s.heading}</h2>
             <Blocks ui={ui} linkify={linkify}
               blocks={toBlocks(s.tokens, ui, { terms: true })}
               conversations={conversations}
-              skip={skip}
               termsAs={s.kind === 'how' ? 'cards' : 'pills'}
               where={where}
             />
           </section>
         );
-        if (s.kind === 'how' && keyMoment) {
-          return (
-            <>
-              {section}
-              <section class="wrap key grid-12" aria-labelledby="sec-key">
-                <div class="key-text">
-                  <h2 id="sec-key" class="label">{keyMoment.heading}</h2>
-                  <p class="key-statement">{keyMoment.statement}</p>
-                </div>
-                <AnnotatedConversation class="key-convo" {...keyMoment.convo} />
-              </section>
-            </>
-          );
-        }
-        return section;
       })
     }
 
@@ -505,33 +508,6 @@ const ordered = c.sections.filter((s) => !(pairEvalLearned && (s === evaluation 
     font-size: var(--fs-small);
   }
 
-  /* La confirmación */
-  .key {
-    padding-bottom: 72px;
-    align-items: start;
-  }
-
-  .key-text {
-    grid-column: span 5;
-    border-top: var(--line);
-    padding-top: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  .key-statement {
-    font-weight: 700;
-    font-size: var(--fs-sub);
-    line-height: 1.05;
-    letter-spacing: -0.03em;
-  }
-
-
-  .key :global(.key-convo) {
-    grid-column: 7 / span 6;
-  }
-
   /* Decisiones clave (sección negra) */
   .decisions {
     background: var(--ink);
@@ -568,6 +544,7 @@ const ordered = c.sections.filter((s) => !(pairEvalLearned && (s === evaluation 
   }
 
   .decisions-grid > li {
+    min-width: 0; /* un diagrama ancho no agranda la columna: scrollea adentro */
     border-top: 1.5px solid var(--bg);
     padding-top: 18px;
     display: flex;
@@ -603,7 +580,59 @@ const ordered = c.sections.filter((s) => !(pairEvalLearned && (s === evaluation 
     padding-left: 1.2em;
   }
 
-  .decision-body :global(em) {
+  /* Énfasis del texto de la decisión (no de las tarjetas blancas que contiene). */
+  .decision-body > :global(p em),
+  .decision-body > :global(p strong) {
+    color: var(--bg);
+  }
+
+  /* Conversaciones y capturas dentro de una decisión: ocupan el ancho de la columna. */
+  .decision-body :global(figure) {
+    margin-top: 6px;
+    max-width: none !important;
+  }
+  .decision-body :global(figure) {
+    color: var(--ink);
+  }
+  .decision-body :global(figure.media) {
+    padding: 16px;
+  }
+  /* En una columna angosta el diagrama queda chico: el link al tamaño completo se ve siempre. */
+  .decision-body :global(.diagram-full) {
+    display: inline-block;
+  }
+
+  /* Figura de una decisión, debajo de la grilla: ancho del contenido, máx. 720 px. */
+  .decision-figure {
+    margin-top: 56px;
+    max-width: 720px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .decision-figure-label {
+    font-size: var(--fs-small);
+    font-weight: 700;
+    color: var(--bg);
+  }
+  .decision-figure :global(figure) {
+    color: var(--ink);
+  }
+  .decision-figure :global(.diagram-full) {
+    display: inline-block;
+  }
+
+  /* "Cómo lo hice" (Datasets): la misma grilla numerada, en 2×2. */
+  .steps-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .step-text {
+    font-size: var(--fs-body);
+    line-height: 1.5;
+    color: var(--muted-on-dark);
+    max-width: 60ch;
+  }
+  .step-text :global(strong) {
     color: var(--bg);
   }
 
@@ -695,8 +724,6 @@ const ordered = c.sections.filter((s) => !(pairEvalLearned && (s === evaluation 
       padding-block: 40px;
     }
 
-    .key-text,
-    .key :global(.key-convo),
     .pair-col {
       grid-column: 1 / -1;
     }
