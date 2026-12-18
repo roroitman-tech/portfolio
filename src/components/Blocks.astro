@@ -30,8 +30,8 @@ interface Props {
   sizes?: string;
   /** Transformación final del HTML de texto (p. ej. links a otros casos). */
   linkify?: (html: string) => string;
-  /** Texto del link al SVG completo (por defecto, ui.diagramFull). */
-  fullLabel?: string;
+  /** SVG compacto (p. ej. una tarjeta dentro de una decisión): imagen al ancho de la columna, sin scroll ni link. */
+  compactSvg?: boolean;
 }
 
 const {
@@ -43,7 +43,7 @@ const {
   where,
   sizes = '(max-width: 899px) 100vw, 900px',
   linkify = (html: string) => html,
-  fullLabel = ui.diagramFull,
+  compactSvg = false,
 } = Astro.props;
 
 const stripTags = (html: string) => html.replace(/<[^>]+>/g, '');
@@ -79,15 +79,17 @@ const stripTags = (html: string) => html.replace(/<[^>]+>/g, '');
     if (b.kind === 'figure') {
       const img = resolveImage(b.src);
       return (
-        <figure class:list={['media', 'on-light', { 'media--svg': img.kind === 'svg', 'media--shot': img.kind === 'raster' }]}>
-          {img.kind === 'svg' ? (
+        <figure class:list={['media', 'on-light', { 'media--svg': img.kind === 'svg' && !compactSvg, 'media--compact': img.kind === 'svg' && compactSvg, 'media--shot': img.kind === 'raster' }]}>
+          {img.kind === 'svg' && compactSvg ? (
+            <img src={img.src} width={img.width} height={img.height} alt={b.alt} loading="lazy" decoding="async" />
+          ) : img.kind === 'svg' ? (
             <>
               {/* Debajo de 900 px: scroll horizontal accesible con teclado + link al SVG completo. */}
               <div class="diagram-scroll" tabindex="0" role="region" aria-label={b.alt} data-scroll-region>
                 <img src={img.src} width={img.width} height={img.height} alt={b.alt} loading="lazy" decoding="async" />
               </div>
               <a class="diagram-full" href={img.src} target="_blank" rel="noopener">
-                <Fragment set:html={decorate(fullLabel.replace(/&/g, '&amp;'))} />
+                <Fragment set:html={decorate(ui.diagramFull.replace(/&/g, '&amp;'))} />
                 <span class="sr-only"> {ui.newTab}</span>
               </a>
             </>

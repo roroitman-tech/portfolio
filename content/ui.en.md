@@ -17,8 +17,6 @@ newTab: "(opens in a new tab)"
 download: "(PDF)"
 breadcrumbLabel: "Breadcrumb"
 diagramFull: "See the full-size diagram ↗"
-# Link for a decision figure shown below the grid (e.g. the Transfers summary).
-summaryFull: "View the summary full size ↗"
 caseNavLabel: "More case studies"
 notFound:
   title: "Page not found"

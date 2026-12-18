@@ -2,8 +2,7 @@
 import Base from '../layouts/Base.astro';
 import Blocks from './Blocks.astro';
 import { getCases, getUi, blocks as renderBlocks, inline, type Case } from '../lib/content';
-import { toBlocks, type Block } from '../lib/blocks';
-import { resolveImage } from '../lib/assets';
+import { toBlocks } from '../lib/blocks';
 import { decorate } from '../lib/conversation';
 import { casePath, otherLang, workAnchor, type Lang } from '../lib/i18n';
 
@@ -54,14 +53,6 @@ const linkify = (html: string) =>
       (out, x) => out.replaceAll(`<strong>${x.h1}</strong>`, `<a class="case-link" href="${casePath(lang, x.data.slug)}"><strong>${x.h1}</strong></a>`),
       html,
     );
-
-// Decisiones: los diagramas SVG no entran en una columna; van debajo de la grilla, con un rótulo
-// que dice a qué decisión pertenecen. Las capturas PNG y las conversaciones quedan en su celda.
-const isSvgFigure = (b: Block) => b.kind === 'figure' && resolveImage(b.src).kind === 'svg';
-const decisionCells = c.decisions.map((d) => toBlocks(d.tokens, ui));
-const decisionFigures = decisionCells.flatMap((blocks, n) =>
-  blocks.filter(isSvgFigure).map((block) => ({ label: `${pad(n + 1)} · ${c.decisions[n].title}`, block })),
-);
 
 const ordered = c.sections.filter((s) => !(pairEvalLearned && (s === evaluation || s === learned)));
 ---
@@ -128,7 +119,8 @@ const ordered = c.sections.filter((s) => !(pairEvalLearned && (s === evaluation 
                         <Blocks
                           ui={ui}
                           linkify={linkify}
-                          blocks={decisionCells[n].filter((b) => !isSvgFigure(b))}
+                          blocks={toBlocks(d.tokens, ui)}
+                          compactSvg
                           conversations={conversations}
                           where={where}
                           sizes="(max-width: 599px) 100vw, (max-width: 899px) 50vw, 420px"
@@ -137,12 +129,6 @@ const ordered = c.sections.filter((s) => !(pairEvalLearned && (s === evaluation 
                     </li>
                   ))}
                 </ol>
-                {decisionFigures.map((f) => (
-                  <div class="decision-figure">
-                    <p class="decision-figure-label">{f.label}</p>
-                    <Blocks ui={ui} blocks={[f.block]} where={where} fullLabel={ui.summaryFull} />
-                  </div>
-                ))}
               </div>
             </section>
           );
@@ -597,29 +583,14 @@ const ordered = c.sections.filter((s) => !(pairEvalLearned && (s === evaluation 
   .decision-body :global(figure.media) {
     padding: 16px;
   }
-  /* En una columna angosta el diagrama queda chico: el link al tamaño completo se ve siempre. */
-  .decision-body :global(.diagram-full) {
-    display: inline-block;
+  /* Tarjeta SVG compacta: al ancho de la columna (como las conversaciones); nunca más ancha que la pantalla. */
+  .decision-body :global(figure.media--compact) {
+    padding: 0;
+    background: transparent;
   }
-
-  /* Figura de una decisión, debajo de la grilla: ancho del contenido, máx. 720 px. */
-  .decision-figure {
-    margin-top: 56px;
-    max-width: 720px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-  .decision-figure-label {
-    font-size: var(--fs-small);
-    font-weight: 700;
-    color: var(--bg);
-  }
-  .decision-figure :global(figure) {
-    color: var(--ink);
-  }
-  .decision-figure :global(.diagram-full) {
-    display: inline-block;
+  .decision-body :global(figure.media--compact img) {
+    width: 100%;
+    height: auto;
   }
 
   /* "Cómo lo hice" (Datasets): la misma grilla numerada, en 2×2. */

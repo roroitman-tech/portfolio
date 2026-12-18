@@ -50,7 +50,7 @@ En lugar de cubrir todos los casos a medias, el agente hace bien lo que puede ha
 ### 3. La claridad, también en la interfaz
 La moneda y las cuentas se muestran con componentes especiales, y la confirmación final es el **único paso con botones**: el momento de comprometerse se ve y se siente distinto al resto de la conversación.
 
-![Recreación del resumen final de una transferencia](/assets/transfers/summary-component.es.svg)
+![Recreación ilustrativa del resumen final de una transferencia: monto y moneda destacados, cuentas enmascaradas y etiquetadas, y botones solo en la confirmación](/assets/transfers/summary-component.es.svg)
 
 ## Evaluación
 

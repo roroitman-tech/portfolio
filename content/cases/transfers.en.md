@@ -50,7 +50,7 @@ Instead of covering every case halfway, the agent does what it can do well. To s
 ### 3. Clarity, in the interface too
 Currency and accounts are shown with dedicated components, and the final confirmation is the **only step with buttons**: the moment of commitment looks and feels different from the rest of the conversation.
 
-![Recreation of the final transfer summary](/assets/transfers/summary-component.en.svg)
+![Illustrative recreation of the final transfer summary: amount and currency highlighted, accounts masked and labeled, and buttons only at confirmation](/assets/transfers/summary-component.en.svg)
 
 ## Evaluation
 

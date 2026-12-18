@@ -54,7 +54,6 @@ const ui = defineCollection({
     breadcrumbLabel: z.string(),
     caseNavLabel: z.string(),
     diagramFull: z.string(),
-    summaryFull: z.string(),
     notFound: z.object({ title: z.string(), text: z.string(), link: z.string() }),
     home: z.object({
       available: z.string(),

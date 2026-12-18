@@ -23,8 +23,6 @@ newTab: "(abre en otra pestaña)"
 download: "(PDF)"
 breadcrumbLabel: "Migas de pan"
 diagramFull: "Ver el diagrama en tamaño completo ↗"
-# Link de una figura de una decisión que va debajo de la grilla (p. ej. el resumen de Transferencias).
-summaryFull: "Ver el resumen en tamaño completo ↗"
 caseNavLabel: "Otros casos"
 notFound:
   title: "Página no encontrada"
